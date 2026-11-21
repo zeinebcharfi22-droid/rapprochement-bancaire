@@ -11,7 +11,6 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import javax.servlet.http.HttpSession;
 import javax.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -36,7 +35,7 @@ public class RapprochementResource {
         "reference", "libelle", "date_operation", "debit", "credit"
     };
     private static final String[] LEDGER_ID_FIELDS = {
-        "datMvt", "codJou", "codEcr", "CodeSoc", "NumCpt"
+        "datMvt", "codJou", "codEcr", "CodeSoc", "OrdLig"
     };
 
     private final JdbcTemplate jdbc;
@@ -59,14 +58,14 @@ public class RapprochementResource {
 
         List<Map<String, Object>> ledger = jdbc.queryForList(
                 "SELECT CONVERT(varchar(10), c.datMvt, 23) AS movementDate, c.codJou, c.codEcr, "
-                + "c.CodeSoc, c.NumCpt, c.libMvt, c.refImp, "
+                + "c.CodeSoc, c.NumCpt, c.OrdLig, c.libMvt, c.refImp, "
                 + "COALESCE(c.creCpt, 0) - COALESCE(c.debCpt, 0) AS amount, "
                 + "COALESCE(e.codRap, '') AS matchCode "
                 + "FROM dbo.CptMvtBr c LEFT JOIN dbo.Ent_Ecriture e "
                 + "ON CONVERT(date, e.DatMvt) = c.datMvt AND e.CodJou = c.codJou AND e.CodEcr = c.codEcr AND e.CodeSoc = c.CodeSoc "
                 + "WHERE c.CodeSoc = ? AND c.exercice = ? "
                 + "AND c.NumCpt IN (SELECT numCompteB FROM dbo.compteBancaire WHERE CodeSoc = ?) "
-                + "ORDER BY c.datMvt, c.codJou, c.codEcr", company, year, company);
+                + "ORDER BY c.datMvt, c.codJou, c.codEcr, c.OrdLig", company, year, company);
         List<Map<String, Object>> bankRows = jdbc.queryForList(
                 "SELECT CONVERT(varchar(10), [Date], 23) AS movementDate, CAST(code AS varchar(32)) AS movementId, "
                 + "NumCpt, COALESCE(Mode_P, '') AS operation, COALESCE(Reference, '') AS reference, "
@@ -242,16 +241,17 @@ public class RapprochementResource {
             throw badRequest("Le solde de départ doit être au débit ou au crédit, pas les deux.");
         }
         BigDecimal balance = credit.subtract(debit);
+        String user = currentUser(10);
         int updated = jdbc.update("UPDATE dbo.Releve_Entete SET Date_Inject = ?, Mois_Inject = ?, Solde = ?, "
                 + "User_Inject = ?, date_du = ?, date_au = ? WHERE CodeSoc = ? AND NumCpt = ? AND sd = 1",
                 java.sql.Date.valueOf(date), java.sql.Date.valueOf(date.withDayOfMonth(1)), balance,
-                currentUser(), java.sql.Date.valueOf(date), java.sql.Date.valueOf(date), company, request.bank);
+                user, java.sql.Date.valueOf(date), java.sql.Date.valueOf(date), company, request.bank);
         if (updated == 0) {
+            String code = nextOpeningBalanceCode(company);
             jdbc.update("INSERT INTO dbo.Releve_Entete "
                     + "(Code_Inject, Date_Inject, NumCpt, Mois_Inject, Solde, User_Inject, sd, CodeSoc, date_du, date_au, CodeTier) "
                     + "VALUES (?, GETDATE(), ?, ?, ?, ?, 1, ?, ?, ?, '')",
-                    "SD" + UUID.randomUUID().toString().replace("-", "").substring(0, 16),
-                    request.bank, java.sql.Date.valueOf(date.withDayOfMonth(1)), balance, currentUser(),
+                    code, request.bank, java.sql.Date.valueOf(date.withDayOfMonth(1)), balance, user,
                     company, java.sql.Date.valueOf(date), java.sql.Date.valueOf(date));
         }
     }
@@ -270,12 +270,12 @@ public class RapprochementResource {
         if (start.isAfter(end) || start.getYear() != year || end.getYear() != year) {
             throw badRequest("La période de l’extrait ne correspond pas à l’exercice actif.");
         }
-        String user = currentUser();
-        if (user.length() > 20) {
-            throw badRequest("L’identifiant utilisateur dépasse la taille admise par COMPTATIZ.");
-        }
+        String user = currentUser(10);
         Long next = jdbc.queryForObject("SELECT COALESCE(MAX(TRY_CONVERT(bigint, Code_Inject)), 0) + 1 "
                 + "FROM dbo.Releve_Entete WITH (UPDLOCK, HOLDLOCK) WHERE CodeSoc = ?", Long.class, company);
+        if (next == null || next < 1 || Long.toString(next).length() > 10) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "La séquence des injections est saturée.");
+        }
         String injectionCode = String.format("%05d", next);
         jdbc.update("INSERT INTO dbo.Releve_Entete "
                 + "(Code_Inject, Date_Inject, NumCpt, Mois_Inject, Solde, User_Inject, sd, CodeSoc, date_du, date_au, CodeTier) "
@@ -379,7 +379,7 @@ public class RapprochementResource {
     @Transactional
     public void setLetter(@Valid @RequestBody LetterRequest request, HttpSession session) {
         String company = context(session, "SOCIETE_ACTIVE");
-        if (request.ids == null || request.ids.isEmpty() || request.letter == null || request.letter.length() > 20) {
+        if (request.ids == null || request.ids.isEmpty() || request.letter == null || request.letter.length() > 10) {
             throw badRequest("La lettre ou la sélection est invalide.");
         }
         for (Long id : request.ids) {
@@ -423,8 +423,9 @@ public class RapprochementResource {
                     + "COALESCE(c.creCpt,0)-COALESCE(c.debCpt,0) AS amount,COALESCE(e.codRap,'') AS matchCode "
                     + "FROM dbo.CptMvtBr c LEFT JOIN dbo.Ent_Ecriture e "
                     + "ON CONVERT(date,e.DatMvt)=c.datMvt AND e.CodJou=c.codJou AND e.CodEcr=c.codEcr AND e.CodeSoc=c.CodeSoc "
-                    + "WHERE c.datMvt=? AND c.codJou=? AND c.codEcr=? AND c.CodeSoc=? AND c.NumCpt=? AND c.exercice=?",
-                    java.sql.Date.valueOf(LocalDate.parse(key[0])), key[1], key[2], company, request.bank, year);
+                    + "WHERE c.datMvt=? AND c.codJou=? AND c.codEcr=? AND c.CodeSoc=? "
+                    + "AND c.OrdLig=? AND c.NumCpt=? AND c.exercice=?",
+                    java.sql.Date.valueOf(LocalDate.parse(key[0])), key[1], key[2], company, key[4], request.bank, year);
             if (rows.size() != 1 || !openMatch(rows.get(0).get("matchCode"))) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Une écriture comptable n’est plus disponible.");
             }
@@ -467,12 +468,12 @@ public class RapprochementResource {
                 + "Mode_PC,ReferenceC,MntC,Mode_PB,ReferenceB,MntB,CptBan,UserID) "
                 + "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0)",
                 code, java.sql.Date.valueOf(LocalDate.parse(String.valueOf(firstAccounting.get("movementDate")))),
-                join(accounting, "codEcr", 100), join(accounting, "libMvt", 100),
+                join(accounting, "codEcr", 50), join(accounting, "libMvt", 50),
                 java.sql.Date.valueOf(LocalDate.parse(String.valueOf(firstBank.get("movementDate")))),
-                join(bank, "movementId", 100), join(bank, "mode", 100), difference.abs(),
+                join(bank, "movementId", 50), join(bank, "mode", 50), difference.abs(),
                 firstAccounting.get("codJou"), request.bank, year, "",
-                join(accounting, "refImp", 40), accountingTotal, "",
-                join(bank, "reference", 40), bankTotal, request.bank);
+                join(accounting, "refImp", 20), accountingTotal, "",
+                join(bank, "reference", 20), bankTotal, request.bank);
         for (Long id : request.bnkIds) {
             int updated = jdbc.update("UPDATE dbo.Releve_Banque SET Rap = ? WHERE code = ? AND CodeSoc = ? AND NumCpt = ? "
                     + "AND Exercice = ? AND COALESCE(Rap, '0') = '0'",
@@ -518,17 +519,23 @@ public class RapprochementResource {
     public void createMotif(@Valid @RequestBody MotifRequest request, HttpSession session) {
         String company = context(session, "SOCIETE_ACTIVE");
         String label = requiredText(request.label, "Le libellé du motif est requis.");
+        if (label.length() > 150) {
+            throw badRequest("Le libellé du motif dépasse la longueur admise par COMPTATIZ.");
+        }
         jdbc.update("INSERT INTO dbo.MotifDiffMntRapproch (DescriptMotif, CodeSoc, userCreation, dateCreation) "
-                + "VALUES (?, ?, ?, GETDATE())", label, company, currentUser());
+                + "VALUES (?, ?, ?, GETDATE())", label, company, currentUser(30));
     }
 
     @PutMapping("/motifs/{code}")
     @Transactional
     public void updateMotif(@PathVariable long code, @Valid @RequestBody MotifRequest request, HttpSession session) {
         String label = requiredText(request.label, "Le libellé du motif est requis.");
+        if (label.length() > 150) {
+            throw badRequest("Le libellé du motif dépasse la longueur admise par COMPTATIZ.");
+        }
         int updated = jdbc.update("UPDATE dbo.MotifDiffMntRapproch SET DescriptMotif = ?, userCreation = ?, "
                 + "dateCreation = GETDATE() WHERE code = ? AND CodeSoc = ?",
-                label, currentUser(), code, context(session, "SOCIETE_ACTIVE"));
+                label, currentUser(30), code, context(session, "SOCIETE_ACTIVE"));
         if (updated == 0) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Motif introuvable.");
         }
@@ -547,20 +554,32 @@ public class RapprochementResource {
     private void insertBankMovement(String company, int year, String bank, String injection,
                                     String reference, String label, BigDecimal amount, boolean fee,
                                     String user, LocalDate date) {
-        if (user.length() > 20) {
-            throw badRequest("L’identifiant utilisateur dépasse la taille admise par COMPTATIZ.");
+        if (user.length() > 10) {
+            throw badRequest("L’identifiant utilisateur dépasse 10 caractères, la limite de COMPTATIZ.");
+        }
+        if (reference != null && reference.length() > 50) {
+            throw badRequest("La référence dépasse 50 caractères, la limite de COMPTATIZ.");
+        }
+        if (label != null && label.length() > 50) {
+            throw badRequest("Le libellé dépasse 50 caractères, la limite de COMPTATIZ.");
         }
         jdbc.update("INSERT INTO dbo.Releve_Banque "
                 + "([Date],Mode_P,Montant,Rap,NumCpt,Exercice,CptBan,Reference,TypMvt,Lettre,NatLet,TypeLet,"
-                + "Sens,libelle,CodeSoc,Code_Inject,isfraisBanc,UserName,NumVir,CodeTier) "
+                + "libelle,CodeSoc,Code_Inject,isfraisBanc,UserName,NumVir,CodeTier) "
                 + "VALUES (?,?,?,'0',?,?,?,?,'I','0','','',?,?,?, ?,?,?, '', '')",
                 java.sql.Date.valueOf(date), label, amount, bank, String.valueOf(year), bank,
-                reference == null ? "" : reference, amount.signum() >= 0 ? "E" : "S",
-                label == null ? "" : label, company, injection, fee, user);
+                reference == null ? "" : reference, label == null ? "" : label,
+                company, injection, fee, user);
     }
 
     private void validateMovement(MovementRequest request, int year) {
-        requiredText(request.operation, "Le libellé de l’opération est requis.");
+        String operation = requiredText(request.operation, "Le libellé de l’opération est requis.");
+        if (operation.length() > 50) {
+            throw badRequest("Le libellé de l’opération dépasse 50 caractères, la limite de COMPTATIZ.");
+        }
+        if (request.reference != null && request.reference.length() > 50) {
+            throw badRequest("La référence dépasse 50 caractères, la limite de COMPTATIZ.");
+        }
         LocalDate date = parseDate(request.date);
         if (date.getYear() != year) {
             throw badRequest("La date de l’opération ne correspond pas à l’exercice actif.");
@@ -599,6 +618,9 @@ public class RapprochementResource {
     }
 
     private void requireAccount(String company, String account) {
+        if (account == null || account.length() > 10) {
+            throw badRequest("Le code du compte doit contenir au maximum 10 caractères pour COMPTATIZ.");
+        }
         Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM dbo.compteBancaire WHERE CodeSoc = ? AND numCompteB = ?",
                 Integer.class, company, account);
         if (count == null || count == 0) {
@@ -618,6 +640,14 @@ public class RapprochementResource {
         return SecurityContextHolder.getContext().getAuthentication().getName();
     }
 
+    private String currentUser(int maxLength) {
+        String user = currentUser();
+        if (user.length() > maxLength) {
+            throw badRequest("L’identifiant utilisateur dépasse " + maxLength + " caractères, la limite de COMPTATIZ.");
+        }
+        return user;
+    }
+
     private String requiredText(String value, String message) {
         if (value == null || value.trim().isEmpty()) {
             throw badRequest(message);
@@ -635,7 +665,7 @@ public class RapprochementResource {
                 String.valueOf(row.get("codJou")),
                 String.valueOf(row.get("codEcr")),
                 String.valueOf(row.get("CodeSoc")),
-                String.valueOf(row.get("NumCpt")));
+                String.valueOf(row.get("OrdLig")));
         return Base64.getUrlEncoder().withoutPadding().encodeToString(value.getBytes(StandardCharsets.UTF_8));
     }
 
@@ -658,11 +688,20 @@ public class RapprochementResource {
     private String nextReconciliationCode() {
         Long next = jdbc.queryForObject("SELECT COALESCE(MAX(TRY_CONVERT(bigint, CodeRap)), 0) + 1 "
                 + "FROM dbo.Rapprochement WITH (UPDLOCK, HOLDLOCK)", Long.class);
-        String code = String.format("%08d", next);
-        if (code.length() > 8) {
+        if (next == null || next < 1 || next > 9999) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "La séquence de rapprochement est saturée.");
         }
-        return code;
+        return String.format("%04d", next);
+    }
+
+    private String nextOpeningBalanceCode(String company) {
+        Long next = jdbc.queryForObject("SELECT COALESCE(MAX(TRY_CONVERT(bigint, SUBSTRING(Code_Inject, 3, 8))), 0) + 1 "
+                + "FROM dbo.Releve_Entete WITH (UPDLOCK, HOLDLOCK) "
+                + "WHERE CodeSoc = ? AND Code_Inject LIKE 'SD%'", Long.class, company);
+        if (next == null || next > 99999999) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "La séquence des soldes de départ est saturée.");
+        }
+        return String.format("SD%08d", next);
     }
 
     private Map<String, Map<String, Object>> indexByMatch(List<Map<String, Object>> rows) {
