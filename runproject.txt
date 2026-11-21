@@ -1,0 +1,8 @@
+The integration is now set up: the launcher serves the actual template-web UI through the backend, so its API requests go to template-core. The CSS/layout was left unchanged.
+
+In VS Code, open a terminal at D:\rapprochement-bancaire.
+Run .\run-project.cmd.
+Enter the SQL Server username and password when prompted. The password is hidden and isn’t saved.
+Wait for the backend to start, then open http://localhost:9012/template-core/index.html.
+Sign in with your application user and select a company and fiscal year. The SQL credentials from step 3 are only for the backend’s database connection.
+Don’t use the file:///.../index.html tab for this—it won’t connect to the backend. The Maven package build succeeded; automated tests remain disabled by the project configuration, and the live login/data workflow still needs validation with your credentials.

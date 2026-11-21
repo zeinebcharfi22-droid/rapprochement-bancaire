@@ -28,9 +28,9 @@ spring:
         livereload:
             enabled: true
     datasource:
-        url: jdbc:sqlserver://10.12.12.10\sql2022;databaseName=COMPTATIZ
-        username: SA
-        password: P@ssw0rd
+        url: ${SPRING_DATASOURCE_URL:jdbc:sqlserver://10.12.12.10\sql2022;databaseName=COMPTATIZ}
+        username: ${SPRING_DATASOURCE_USERNAME}
+        password: ${SPRING_DATASOURCE_PASSWORD}
         
 
     jpa:

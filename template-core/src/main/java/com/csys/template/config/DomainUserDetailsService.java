@@ -1,11 +1,8 @@
 package com.csys.template.config;
 
-import com.csys.template.domain.User;
-import com.csys.template.repository.UserRepository;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
-
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.core.GrantedAuthority;
@@ -26,16 +23,20 @@ public class DomainUserDetailsService implements UserDetailsService {
     /** Journal des recherches de comptes déclenchées par l'authentification. */
     private final Logger log = LoggerFactory.getLogger(DomainUserDetailsService.class);
 
-    /** Dépôt utilisé pour retrouver le compte associé au login. */
-    private final UserRepository userRepository;
+    private static final String ACCOUNT_QUERY =
+            "SELECT [password] FROM dbo.[Access Control] "
+            + "WHERE LOWER(LTRIM(RTRIM([username]))) = ?";
+
+    private final JdbcTemplate jdbc;
+    private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     /**
-     * Crée le service d'authentification avec le dépôt des comptes.
+     * Crée le service d'authentification avec l'accès JDBC à la table des comptes.
      *
-     * @param userRepository dépôt permettant de retrouver un utilisateur par login
+     * @param jdbc accès SQL à la base de données
      */
-    public DomainUserDetailsService(UserRepository userRepository) {
-        this.userRepository = userRepository;
+    public DomainUserDetailsService(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
     }
 
 
@@ -48,20 +49,32 @@ public class DomainUserDetailsService implements UserDetailsService {
      * @throws UsernameNotFoundException si le login n'existe pas
      */
     @Override
-    @Transactional
+    @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(final String login) {
-//        final User.UserBuilder userBuilder = User.builder().passwordEncoder(encoder::encode);
-        log.error("Authenticating {}", login);
-        String lowercaseLogin = login.toLowerCase(Locale.ENGLISH);
-        Optional<User> userFromDatabase = userRepository
-                .findOneByUsername(lowercaseLogin);
+        String normalizedLogin = login == null ? "" : login.trim().toLowerCase(Locale.ENGLISH);
+        if (normalizedLogin.isEmpty()) {
+            throw new UsernameNotFoundException("Username is required.");
+        }
 
-        return userFromDatabase.map(user -> {
-            String mdpe = new BCryptPasswordEncoder().encode(user.getPassword());
-            List<GrantedAuthority> grantedAuthorities = java.util.Arrays.asList(new SimpleGrantedAuthority("template-core"));
-            return new org.springframework.security.core.userdetails.User(lowercaseLogin,"{bcrypt}"+mdpe,
-                    grantedAuthorities);
-        }).orElseThrow(
-                () -> new UsernameNotFoundException("User " + lowercaseLogin + " was not found in the " + "database"));
+        log.debug("Authenticating {}", normalizedLogin);
+        List<String> passwords = jdbc.query(
+                ACCOUNT_QUERY,
+                (resultSet, rowNumber) -> resultSet.getString("password"),
+                normalizedLogin);
+        if (passwords.isEmpty() || passwords.get(0) == null) {
+            throw new UsernameNotFoundException("User " + normalizedLogin + " was not found.");
+        }
+        if (passwords.size() > 1) {
+            throw new IllegalStateException("Duplicate account rows for " + normalizedLogin + ".");
+        }
+
+        String storedPassword = passwords.get(0);
+        String encodedPassword = storedPassword.startsWith("{")
+                ? storedPassword
+                : "{bcrypt}" + passwordEncoder.encode(storedPassword);
+        List<GrantedAuthority> grantedAuthorities = java.util.Arrays.asList(
+                new SimpleGrantedAuthority("template-core"));
+        return new org.springframework.security.core.userdetails.User(
+                normalizedLogin, encodedPassword, grantedAuthorities);
     }
 }

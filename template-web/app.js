@@ -70,67 +70,100 @@ const parseNum = s => { const n = parseFloat(String(s ?? '').replace(/[\s\u00a0]
 const TODAY = new Date().toISOString().slice(0, 10);
 const MONTH_START = TODAY.slice(0, 8) + '01';
 
-/* ---------- Données de démonstration (reprises de la vidéo) ---------- */
+/* ---------- Données chargées depuis le core ---------- */
 const S = {
-  company: 'CLINIQUE INTERNATIONALE IBN SINA TANGER', exercice: '2026', user: 'ADMIN',
-  banks: [
-    { code: '51410004', label: 'BANQUE AL YOUSR' },
-    { code: '51410003', label: 'BANQUE Banque Populaire' },
-    { code: '51410001', label: 'BANQUE BMCI' },
-    { code: '51410002', label: 'BANQUE Crédit du Maroc' },
-  ],
-  injections: [
-    ['51410003', '00376', '2026-11-13', 'IKRAM C', '2026-11-11', '2026-11-12'],
-    ['51410001', '00375', '2026-11-11', 'IKRAM C', '2026-11-09', '2026-11-10'],
-    ['51410003', '00374', '2026-11-11', 'IKRAM C', '2026-11-09', '2026-11-10'],
-    ['51410001', '00373', '2026-11-06', 'IKRAM C', '2026-11-02', '2026-11-05'],
-    ['51410003', '00372', '2026-11-06', 'IKRAM C', '2026-10-27', '2026-10-30'],
-    ['51410003', '00371', '2026-11-06', 'IKRAM C', '2026-11-02', '2026-11-05'],
-    ['51410003', '00370', '2026-11-06', 'IKRAM C', '2026-10-27', '2026-10-31'],
-    ['51410001', '00369', '2026-10-27', 'IKRAM C', '2026-10-26', '2026-10-26'],
-    ['51410003', '00368', '2026-10-27', 'IKRAM C', '2026-10-26', '2026-10-26'],
-    ['51410004', '00367', '2026-10-26', 'IKRAM C', '2026-08-31', '2026-10-06'],
-    ['51410003', '00366', '2026-10-26', 'IKRAM C', '2026-10-22', '2026-10-23'],
-    ['51410001', '00365', '2026-10-26', 'IKRAM C', '2026-10-15', '2026-10-23'],
-    ['51410003', '00364', '2026-10-22', 'IKRAM C', '2026-10-19', '2026-10-21'],
-    ['51410001', '00363', '2026-10-19', 'IKRAM C', '2026-10-14', '2026-10-16'],
-    ['51410003', '00362', '2026-10-19', 'IKRAM C', '2026-10-14', '2026-10-16'],
-    ['51410004', '00328', '2026-08-18', 'IKRAM C', '2026-07-02', '2026-07-31'],
-    ['51410004', '00327', '2026-08-18', 'IKRAM C', '2026-06-29', '2026-06-30'],
-    ['51410004', '00315', '2026-07-20', 'IKRAM C', '2026-03-03', '2026-05-26'],
-    ['51410004', '00268', '2026-03-07', 'IKRAM C', '2026-01-30', '2026-02-27'],
-  ].map(r => ({ bank: r[0], n: r[1], dateInj: r[2], user: r[3], du: r[4], au: r[5] })),
-  acc: [], bnk: [], matches: [], models: {}, soldes: {}, seq: { id: 0, match: 0 },
-  motifs: [
-    { code: '01', label: 'Frais bancaires non comptabilisés' },
-    { code: '02', label: 'Commission de change' },
-    { code: '03', label: 'Erreur de saisie' },
-    { code: '04', label: 'Agios' },
-  ],
+  company: '', companyCode: '', exercice: '', user: '', sessionToken: '', availableExercises: [],
+  banks: [], injections: [], acc: [], bnk: [], matches: [], models: {}, soldes: {}, motifs: [],
+  seq: { id: 0, match: 0 },
   tabs: [], active: null,
 };
-(function seed() {
-  const A = (bank, libelle, date, ref, montant) => S.acc.push({ id: 'A' + (++S.seq.id), bank, libelle, date, ref, montant, status: 'open' });
-  const B = (bank, op, date, ref, montant, frais = false, inj = '') => S.bnk.push({ id: 'B' + (++S.seq.id), bank, op, date, ref, montant, frais, inj, status: 'open', lettre: '' });
-  const P = '51410003', M = '51410001';
-  A(P, 'BORD CHQ N°9094XXXXXXXX Banque', '2026-01-22', '0001/24', 59834.35);
-  A(P, 'VIREMENT CLIENT MUTUELLE', '2026-11-03', '0412/26', 128500);
-  A(P, 'REG FOURNISSEUR PHARMACIE', '2026-11-04', '0413/26', -45200);
-  A(P, 'REMISE ESPECES', '2026-11-05', '0414/26', 12000);
-  A(P, 'REG FOURNISSEUR MATERIEL', '2026-11-06', '0415/26', -78640.5);
-  A(P, 'PAIEMENT CNSS', '2026-11-09', '0416/26', -23150);
-  B(P, 'REMISE CHQ 9094', '2026-01-25', 'RC9094', 59834.35, false, '00376');
-  B(P, 'VIR RECU MUTUELLE', '2026-11-04', 'VIR0412', 128500, false, '00376');
-  B(P, 'CHEQUE 0413 PHARMACIE', '2026-11-05', 'CHQ0413', -45200, false, '00376');
-  B(P, 'VERSEMENT ESPECES', '2026-11-06', 'VRS0414', 12000, false, '00376');
-  B(P, 'CHEQUE 0415 MATERIEL', '2026-11-10', 'CHQ0415', -78640.5, false, '00376');
-  B(P, 'FRAIS DE TENUE DE COMPTE', '2026-11-10', '', -150, true, '00376');
-  A(M, 'VIREMENT CLIENT ASSURANCE', '2026-11-02', '0420/26', 96000);
-  A(M, 'REG FOURNISSEUR LABO', '2026-11-03', '0421/26', -31250);
-  B(M, 'VIR RECU ASSURANCE', '2026-11-03', 'VIR0420', 96000, false, '00375');
-  B(M, 'CHEQUE 0421 LABO', '2026-11-05', 'CHQ0421', -31250, false, '00375');
-  B(M, 'COMMISSION BANCAIRE', '2026-11-05', '', -75, true, '00375');
-})();
+async function coreRequest(path, options = {}) {
+  const headers = new Headers(options.headers || {});
+  if (S.sessionToken) headers.set('X-Auth-Token', S.sessionToken);
+  const response = await fetch(new URL(`api/${path}`, document.baseURI), { ...options, headers });
+  if (!response.ok) throw new Error(`Le serveur a répondu (${response.status}).`);
+  return response;
+}
+async function loadExercises(companyCode) {
+  const select = $('#fiscalYear');
+  select.replaceChildren(new Option('Sélectionner un exercice', ''));
+  S.availableExercises = [];
+  if (!companyCode) return;
+
+  const response = await coreRequest(`societes/${encodeURIComponent(companyCode)}/exercices`);
+  const exercises = await response.json();
+  if (!Array.isArray(exercises)) throw new Error('La réponse des exercices est invalide.');
+  if (!exercises.length) throw new Error('Aucun exercice disponible pour cette société.');
+  S.availableExercises = exercises;
+  for (const exercise of exercises) {
+    const code = String(exercise.exercice || '').trim();
+    if (!code) throw new Error('Un exercice reçu du serveur ne contient pas de code.');
+    select.add(new Option(code, code));
+  }
+  const defaultExercise = exercises.find(exercise => exercise.defaultExercice);
+  select.value = defaultExercise ? String(defaultExercise.exercice) : (exercises.length ? String(exercises[0].exercice) : '');
+}
+async function loadCompanies() {
+  const response = await coreRequest('societes');
+  const companies = await response.json();
+  if (!Array.isArray(companies)) throw new Error('La réponse des sociétés est invalide.');
+  if (!companies.length) throw new Error('Aucune société disponible pour cet utilisateur.');
+
+  const select = $('#company');
+  select.replaceChildren(new Option('Sélectionner une société', ''));
+  for (const company of companies) {
+    const code = String(company.code || '').trim();
+    if (!code) throw new Error('Une société reçue du serveur ne contient pas de code.');
+    select.add(new Option(company.nom || code, code));
+  }
+  select.value = '';
+  $('#fiscalYear').replaceChildren(new Option('Sélectionner un exercice', ''));
+}
+function applyBankData(data) {
+  for (const key of ['banks', 'acc', 'bnk', 'injections', 'matches', 'motifs']) {
+    if (!Array.isArray(data[key])) throw new Error(`La réponse bancaire ne contient pas une liste « ${key} » valide.`);
+  }
+  if (!data.models || typeof data.models !== 'object' || Array.isArray(data.models)
+      || !data.soldes || typeof data.soldes !== 'object' || Array.isArray(data.soldes)) {
+    throw new Error('La réponse bancaire ne contient pas les paramètres attendus.');
+  }
+  S.banks = data.banks;
+  S.acc = data.acc;
+  S.bnk = data.bnk;
+  S.injections = data.injections;
+  S.matches = data.matches;
+  S.motifs = data.motifs;
+  S.models = data.models;
+  S.soldes = data.soldes;
+}
+async function reloadBankData() {
+  const response = await coreRequest('rapprochement/donnees');
+  applyBankData(await response.json());
+  refreshAll();
+}
+async function persistBankData(path, method, data, refresh = true) {
+  const response = await coreRequest(`rapprochement/${path}`, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  const text = await response.text();
+  const result = text ? JSON.parse(text) : null;
+  if (refresh) await reloadBankData();
+  return result;
+}
+function persistDialog(close, root, path, method, data, onSaved, successMessage) {
+  const button = $('.bank-modal-foot .primary', root);
+  button.disabled = true;
+  persistBankData(path, method, data).then(result => {
+    if (onSaved) onSaved(result);
+    if (successMessage) msg(successMessage(result));
+    close();
+  }).catch(error => {
+    msg(`Enregistrement impossible : ${esc(error.message)}`);
+  }).finally(() => { if (button.isConnected) button.disabled = false; });
+  return false;
+}
 const bankLabel = c => (S.banks.find(b => b.code === c) || {}).label || '';
 const bankOptions = (sel = '') => S.banks.map(b => `<option value="${b.code}" ${b.code === sel ? 'selected' : ''}>${esc(b.label)}</option>`).join('');
 
@@ -211,11 +244,44 @@ function etatDialog(preset = {}) {
 function changeExercice(onDone) {
   dialog({
     title: 'Exercice', width: 420,
-    body: `<div class="form-grid"><label>Société <i class="req">*</i></label><div class="inline"><select id="xCompany"><option>${esc(S.company)}</option></select><span class="icon-btn static">${ic('search')}</span></div><label>Exercice <i class="req">*</i></label><div class="inline"><select id="xYear">${['2026', '2025', '2024'].map(y => `<option ${y === S.exercice ? 'selected' : ''}>${y}</option>`).join('')}</select></div></div>`,
-    buttons: [{ label: 'Valider', icon: 'check', primary: true, action: (c, r) => { S.exercice = $('#xYear', r).value; $('#exerciceLabel').textContent = 'Exercice ' + S.exercice; refreshAll(); onDone && onDone(); } }, { label: 'Fermer', icon: 'x' }],
+    body: `<div class="form-grid"><label>Société <i class="req">*</i></label><div class="inline"><select id="xCompany" disabled><option>${esc(S.company)}</option></select><span class="icon-btn static">${ic('search')}</span></div><label>Exercice <i class="req">*</i></label><div class="inline"><select id="xYear">${S.availableExercises.map(exercise => `<option value="${esc(exercise.exercice)}" ${String(exercise.exercice) === S.exercice ? 'selected' : ''}>${esc(exercise.exercice)}</option>`).join('')}</select></div></div>`,
+    buttons: [{ label: 'Valider', icon: 'check', primary: true, action: (close, root) => {
+      const year = $('#xYear', root).value;
+      const button = $('.bank-modal-foot .primary', root);
+      button.disabled = true;
+      coreRequest('contexte', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ codeSociete: S.companyCode, codeExercice: year }),
+      }).then(async () => {
+        S.exercice = year;
+        await reloadBankData();
+        $('#exerciceLabel').textContent = 'Exercice ' + S.exercice;
+        refreshAll();
+        onDone && onDone();
+        close();
+      }).catch(error => {
+        msg(`Impossible d’enregistrer le contexte : ${esc(error.message)}`);
+      }).finally(() => { button.disabled = false; });
+      return false;
+    } }, { label: 'Fermer', icon: 'x' }],
   });
 }
-function quit() { ask('Voulez-vous quitter le module Rapprochement bancaire ?', () => location.reload()); }
+function quit() {
+  ask('Voulez-vous quitter le module Rapprochement bancaire ?', async () => {
+    try {
+      const response = await fetch(new URL('logout', document.baseURI), {
+        method: 'POST',
+        headers: { 'X-Auth-Token': S.sessionToken },
+      });
+      if (!response.ok) throw new Error(`Le serveur a répondu (${response.status}).`);
+      S.sessionToken = '';
+      location.reload();
+    } catch (error) {
+      msg(`La déconnexion a échoué : ${esc(error.message)}`);
+    }
+  });
+}
 const MENUS = [
   { label: 'Fichier', icon: 'folder', items: [
     { label: 'Gestion des comptes bancaires', tab: 'accounts', act: () => openTab('accounts') },
@@ -340,30 +406,39 @@ function buildAccounts() {
     `<div class="bank-table-wrap grid" tabindex="0"><table class="data-table bank-table"><thead><tr><th>Code</th><th>Libellé</th></tr></thead><tbody></tbody></table></div>`,
     sbtn('model', 'doc', 'Modèle extrait') + sbtn('solde', 'cash', 'Solde de départ') + sbtn('instC', 'list', 'Instance comptable') + sbtn('instB', 'list', 'Instance bancaire') + closeBtn());
   const wrap = $('.grid', v);
-  const refresh = () => { const keep = selId(wrap) || S.banks[0].code; $('tbody', v).innerHTML = S.banks.map(b => `<tr data-id="${b.code}" class="${b.code === keep ? 'row-selected' : ''}"><td>${b.code}</td><td>${esc(b.label)}</td></tr>`).join(''); };
+  const refresh = () => { const keep = selId(wrap) || (S.banks[0] && S.banks[0].code); $('tbody', v).innerHTML = S.banks.map(b => `<tr data-id="${b.code}" class="${b.code === keep ? 'row-selected' : ''}"><td>${esc(b.code)}</td><td>${esc(b.label)}</td></tr>`).join('') || emptyRow(2); };
   gridSelect(wrap);
   const cur = () => { const c = selId(wrap); return S.banks.find(b => b.code === c); };
   wire(v, 'accounts', {
     model() {
-      const b = cur(), m = S.models[b.code] || { sep: 'auto', pos: [1, 2, 3, 4, 5] };
+      const b = cur(); if (!b) return msg('Aucun compte bancaire disponible.');
+      const m = S.models[b.code] || { sep: 'auto', pos: [1, 2, 3, 4, 5] };
       dialog({
         title: 'MODÈLE D’EXTRAIT — ' + b.label, width: 480,
         body: `<div class="form-grid"><label>Séparateur</label><div class="inline"><select id="mSep">${[['auto', 'Automatique'], [';', 'Point-virgule ( ; )'], [',', 'Virgule ( , )'], ['\t', 'Tabulation']].map(o => `<option value="${o[0]}" ${o[0] === m.sep ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></div>
         ${['Référence', 'Libellé', 'Date opération', 'Débit', 'Crédit'].map((l, i) => `<label>N° colonne — ${l}</label><div class="inline"><input type="number" min="1" max="9" class="num-in" data-p="${i}" value="${m.pos[i]}"/></div>`).join('')}</div>`,
-        buttons: [{ label: 'Valider', icon: 'check', primary: true, action: (c, r) => { S.models[b.code] = { sep: $('#mSep', r).value, pos: $$('[data-p]', r).map(i => +i.value || 1) }; } }, { label: 'Fermer', icon: 'x' }],
+        buttons: [{ label: 'Valider', icon: 'check', primary: true, action: (close, r) => {
+          const model = { sep: $('#mSep', r).value, pos: $$('[data-p]', r).map(i => +i.value || 1) };
+          return persistDialog(close, r, 'modele', 'PUT', { bank: b.code, separator: model.sep, pos: model.pos }, () => { S.models[b.code] = model; });
+        } }, { label: 'Fermer', icon: 'x' }],
       });
     },
     solde() {
-      const b = cur(), s = S.soldes[b.code] || { date: `01/01/${S.exercice}`, d: '', c: '' };
+      const b = cur(); if (!b) return msg('Aucun compte bancaire disponible.');
+      const s = S.soldes[b.code] || { date: `01/01/${S.exercice}`, d: '', c: '' };
       dialog({
         title: 'SOLDE DE DÉPART — ' + b.label, width: 440,
         body: `<div class="form-grid"><label>Date</label><div class="inline"><input id="sDate" class="date-in" maxlength="10" value="${s.date}"/></div><label>Débit</label><div class="inline"><input id="sD" value="${s.d}"/></div><label>Crédit</label><div class="inline"><input id="sC" value="${s.c}"/></div></div>`,
-        buttons: [{ label: 'Valider', icon: 'check', primary: true, action: (c, r) => { if (!fromFr($('#sDate', r).value)) { msg('Date invalide'); return false; } S.soldes[b.code] = { date: $('#sDate', r).value, d: $('#sD', r).value, c: $('#sC', r).value }; } }, { label: 'Fermer', icon: 'x' }],
+        buttons: [{ label: 'Valider', icon: 'check', primary: true, action: (close, r) => {
+          const date = fromFr($('#sDate', r).value);
+          if (!date) { msg('Date invalide'); return false; }
+          return persistDialog(close, r, 'solde', 'PUT', { bank: b.code, date, debit: parseNum($('#sD', r).value), credit: parseNum($('#sC', r).value) });
+        } }, { label: 'Fermer', icon: 'x' }],
         mount: r => maskDate($('#sDate', r)),
       });
     },
-    instC() { const b = cur(); const r = S.acc.filter(x => x.bank === b.code && x.status === 'open'); tableDialog('INSTANCE COMPTABLE — ' + b.label, [{ t: 'Libellé' }, { t: 'Date opération' }, { t: 'Référence' }, { t: 'Montant', num: 1 }], r.map(x => [esc(x.libelle), toFr(x.date), esc(x.ref), fmt(x.montant)]), `<div class="dlg-total">Total : <b>${fmt(r.reduce((s, x) => s + x.montant, 0))}</b></div>`); },
-    instB() { const b = cur(); const r = S.bnk.filter(x => x.bank === b.code && x.status === 'open'); tableDialog('INSTANCE BANCAIRE — ' + b.label, [{ t: 'Opération' }, { t: 'Date' }, { t: 'Référence' }, { t: 'Montant', num: 1 }], r.map(x => [esc(x.op), toFr(x.date), esc(x.ref), fmt(x.montant)]), `<div class="dlg-total">Total : <b>${fmt(r.reduce((s, x) => s + x.montant, 0))}</b></div>`); },
+    instC() { const b = cur(); if (!b) return msg('Aucun compte bancaire disponible.'); const r = S.acc.filter(x => x.bank === b.code && x.status === 'open'); tableDialog('INSTANCE COMPTABLE — ' + b.label, [{ t: 'Libellé' }, { t: 'Date opération' }, { t: 'Référence' }, { t: 'Montant', num: 1 }], r.map(x => [esc(x.libelle), toFr(x.date), esc(x.ref), fmt(x.montant)]), `<div class="dlg-total">Total : <b>${fmt(r.reduce((s, x) => s + x.montant, 0))}</b></div>`); },
+    instB() { const b = cur(); if (!b) return msg('Aucun compte bancaire disponible.'); const r = S.bnk.filter(x => x.bank === b.code && x.status === 'open'); tableDialog('INSTANCE BANCAIRE — ' + b.label, [{ t: 'Opération' }, { t: 'Date' }, { t: 'Référence' }, { t: 'Montant', num: 1 }], r.map(x => [esc(x.op), toFr(x.date), esc(x.ref), fmt(x.montant)]), `<div class="dlg-total">Total : <b>${fmt(r.reduce((s, x) => s + x.montant, 0))}</b></div>`); },
   });
   refresh();
   return { el: v, refresh };
@@ -375,7 +450,7 @@ function buildInject() {
     <div class="inj-filters">
       <fieldset><legend>RECHERCHE</legend><div class="inj-grid"><label>N°Injection</label><input id="iNum"/><label>Utilisateur</label><input id="iUser"/></div><button type="button" class="primary big-search" id="iGo" title="Rechercher">${ic('search')}</button></fieldset>
       <fieldset><legend>FILTRE</legend><div class="inline"><label>Compte bancaire</label><select id="iBank"><option value=""></option>${bankOptions()}</select><button type="button" class="icon-btn" id="iPick" title="Rechercher un compte">${ic('search')}</button></div></fieldset>
-      <fieldset><div class="inline"><label>Exercice</label><select id="iYear">${['2026', '2025', '2024'].map(y => `<option>${y}</option>`).join('')}</select></div></fieldset>
+      <fieldset><div class="inline"><label>Exercice</label><select id="iYear">${S.availableExercises.map(exercise => `<option>${esc(exercise.exercice)}</option>`).join('')}</select></div></fieldset>
       <div class="inj-btns"><button type="button" class="primary small" id="iRefresh">Actualiser</button><button type="button" class="primary small" id="iReset">Réinitialiser</button></div>
     </div>
     <div class="bank-table-wrap grid" tabindex="0"><table class="data-table bank-table"><thead><tr><th>Compte bancaire</th><th>N°Injection</th><th>Date injection</th><th>Utilisateur</th><th>Du</th><th>Au</th></tr></thead><tbody></tbody></table></div>`,
@@ -403,9 +478,14 @@ function buildInject() {
     etatN: () => etatDialog({ bank: q('#iBank').value, st: 'open' }),
     cancel() {
       const n = selId(wrap); if (!n) return msg('Veuillez sélectionner une injection.');
-      const inj = S.injections.find(i => i.n === n);
       if (S.bnk.some(x => x.inj === n && x.status === 'matched')) return msg('Annulation impossible : des mouvements de cette injection sont déjà rapprochés.');
-      ask(`Voulez-vous annuler l’injection N° ${n} ?`, () => { S.injections = S.injections.filter(i => i !== inj); S.bnk = S.bnk.filter(x => x.inj !== n); refresh(); refreshAll(); });
+      ask(`Voulez-vous annuler l’injection N° ${n} ?`, async () => {
+        try {
+          await persistBankData(`injections/${encodeURIComponent(n)}`, 'DELETE');
+        } catch (error) {
+          msg(`Annulation impossible : ${esc(error.message)}`);
+        }
+      });
     },
   });
   refresh();
@@ -432,10 +512,19 @@ function importDialog(done) {
         const bank = $('#pBank', r).value;
         if (!bank) { msg('Veuillez sélectionner un compte bancaire.'); return false; }
         if (!parsed.length) { msg('Veuillez sélectionner un fichier d’extrait bancaire valide.'); return false; }
-        const n = pad(Math.max(0, ...S.injections.map(i => +i.n)) + 1, 5), ds = parsed.map(p => p.date).sort();
-        S.injections.push({ bank, n, dateInj: TODAY, user: S.user, du: ds[0], au: ds[ds.length - 1] });
-        parsed.forEach(p => S.bnk.push({ id: 'B' + (++S.seq.id), bank, op: p.lib, date: p.date, ref: p.ref, montant: p.cred - p.deb, frais: false, inj: n, status: 'open', lettre: '' }));
-        done && done(); refreshAll(); msg(`Injection N° ${n} enregistrée : ${parsed.length} mouvement(s) importé(s).`);
+        const dates = parsed.map(p => p.date).sort();
+        const payload = {
+          bank,
+          startDate: dates[0],
+          endDate: dates[dates.length - 1],
+          balance: parsed.reduce((sum, line) => sum + line.cred - line.deb, 0),
+          lines: parsed.map(line => ({
+            reference: line.ref, label: line.lib, date: line.date, debit: line.deb, credit: line.cred,
+          })),
+        };
+        return persistDialog(c, r, 'injections', 'POST', payload,
+          result => done && done(),
+          result => `Injection N° ${result.code} enregistrée : ${parsed.length} mouvement(s) importé(s).`);
       }
     }, { label: 'Fermer', icon: 'x' }],
     mount: r => {
@@ -525,16 +614,28 @@ function buildRapp() {
   ['#rRef', '#rMt'].forEach(s => q(s).oninput = () => { if (ctx().bank && ctx().until) render(); });
   $$('[name=rMode]', v).forEach(r => r.onchange = render);
 
-  const record = (accIds, bnkIds, ecart, motif, bank) => {
-    const id = 'R' + pad(++S.seq.match, 4); S.matches.push({ id, date: TODAY, bank, accIds, bnkIds, ecart, motif });
-    S.acc.forEach(x => { if (accIds.includes(x.id)) { x.status = 'matched'; x.matchId = id; } });
-    S.bnk.forEach(x => { if (bnkIds.includes(x.id)) { x.status = 'matched'; x.matchId = id; } });
+  const record = async (accIds, bnkIds, ecart, motif, bank, motifCode = '') => {
+    try {
+      await persistBankData('rapprochements', 'POST', { bank, accIds, bnkIds, motifCode }, false);
+      return true;
+    } catch (error) {
+      msg(`Rapprochement impossible : ${esc(error.message)}`);
+      return false;
+    }
   };
   const chosen = () => ({ a: [...sel.A], b: [...sel.B], e: sum(cur.A, sel.A) - sum(cur.B, sel.B) });
   const bankForm = (title, x, ok) => dialog({
     title, width: 460,
     body: `<div class="form-grid"><label>Opération <i class="req">*</i></label><div class="inline"><input id="oLib" value="${esc(x ? x.op : '')}"/></div><label>Date <i class="req">*</i></label><div class="inline"><input id="oDate" class="date-in" maxlength="10" value="${x ? toFr(x.date) : toFr(TODAY)}"/></div><label>Référence</label><div class="inline"><input id="oRef" value="${esc(x ? x.ref : '')}"/></div><label>Montant <i class="req">*</i></label><div class="inline"><input id="oMt" value="${x ? Math.abs(x.montant).toFixed(2).replace('.', ',') : ''}"/></div><label>Sens</label><div class="radios"><label><input type="radio" name="oSens" value="enc" ${!x || x.montant >= 0 ? 'checked' : ''}/> Encaissement</label><label><input type="radio" name="oSens" value="dec" ${x && x.montant < 0 ? 'checked' : ''}/> Décaissement</label></div><label></label><label class="chk"><input type="checkbox" id="oFr" ${x && x.frais ? 'checked' : ''}/> Frais bancaire</label></div>`,
-    buttons: [{ label: 'Valider', icon: 'check', primary: true, action: (c, r) => { const lib = $('#oLib', r).value.trim(), d = fromFr($('#oDate', r).value), m = Math.abs(parseNum($('#oMt', r).value)); if (!lib || !m) { msg('Veuillez renseigner l’opération et le montant.'); return false; } if (!d) { msg('Date invalide'); return false; } ok({ op: lib, date: d, ref: $('#oRef', r).value.trim(), montant: $('[name=oSens]:checked', r).value === 'dec' ? -m : m, frais: $('#oFr', r).checked }); } }, { label: 'Fermer', icon: 'x' }],
+    buttons: [{ label: 'Valider', icon: 'check', primary: true, action: (close, r) => {
+      const operation = $('#oLib', r).value.trim(), date = fromFr($('#oDate', r).value), amount = Math.abs(parseNum($('#oMt', r).value));
+      if (!operation || !amount) { msg('Veuillez renseigner l’opération et le montant.'); return false; }
+      if (!date) { msg('Date invalide'); return false; }
+      return ok({
+        operation, date, reference: $('#oRef', r).value.trim(), amount,
+        direction: $('[name=oSens]:checked', r).value, fee: $('#oFr', r).checked,
+      }, close, r);
+    } }, { label: 'Fermer', icon: 'x' }],
     mount: r => maskDate($('#oDate', r)),
   });
   wire(v, 'rapp', {
@@ -542,7 +643,12 @@ function buildRapp() {
       const c = need(); if (!c) return; const s = chosen();
       if (!s.a.length || !s.b.length) return msg('Veuillez sélectionner au moins une écriture comptable et une opération bancaire.');
       if (Math.abs(s.e) >= 0.005) return msg(`Rapprochement impossible : écart de ${fmt(s.e)}.<br>Utilisez « Valider avec écart ».`);
-      ask('Confirmer le rapprochement des lignes sélectionnées ?', () => { record(s.a, s.b, 0, '', c.bank); sel.A.clear(); sel.B.clear(); render(); refreshAll(); });
+      ask('Confirmer le rapprochement des lignes sélectionnées ?', async () => {
+        if (await record(s.a, s.b, 0, '', c.bank)) {
+          try { await reloadBankData(); sel.A.clear(); sel.B.clear(); }
+          catch (error) { msg(`Actualisation impossible : ${esc(error.message)}`); }
+        }
+      });
     },
     ecart() {
       const c = need(); if (!c) return; const s = chosen();
@@ -550,13 +656,19 @@ function buildRapp() {
       if (Math.abs(s.e) < 0.005) return msg('Aucun écart : utilisez « Rapprocher ».');
       dialog({
         title: 'VALIDER AVEC ÉCART', width: 480,
-        body: `<div class="form-grid"><label>Ecart</label><div class="inline"><output class="debit">${fmt(s.e)}</output></div><label>Motif <i class="req">*</i></label><div class="inline"><select id="vMotif"><option value=""></option>${S.motifs.map(m => `<option value="${m.code}">${esc(m.label)}</option>`).join('')}</select></div></div>`,
-        buttons: [{ label: 'Valider', icon: 'check', primary: true, action: (cl, r) => { const mo = $('#vMotif', r).value; if (!mo) { msg('Veuillez choisir un motif.'); return false; } record(s.a, s.b, s.e, S.motifs.find(m => m.code === mo).label, c.bank); sel.A.clear(); sel.B.clear(); render(); refreshAll(); } }, { label: 'Fermer', icon: 'x' }],
+        body: `<div class="form-grid"><label>Ecart</label><div class="inline"><output class="debit">${fmt(s.e)}</output></div><label>Motif <i class="req">*</i></label><div class="inline"><select id="vMotif"><option value=""></option>${S.motifs.map(m => `<option value="${m.code}">${esc(m.label)}</option>`).join('')}</select></div></div><p>Le schéma COMPTATIZ actuel ne permet pas de conserver le motif dans le rapprochement.</p>`,
+        buttons: [{ label: 'Valider', icon: 'check', primary: true, action: (close, r) => {
+          const mo = $('#vMotif', r).value;
+          if (!mo) { msg('Veuillez choisir un motif.'); return false; }
+          return persistDialog(close, r, 'rapprochements', 'POST', { bank: c.bank, accIds: s.a, bnkIds: s.b, motifCode: mo });
+        } }, { label: 'Fermer', icon: 'x' }],
       });
     },
     lettrer() {
       const used = new Set(S.bnk.map(x => x.lettre).filter(Boolean)); let L = 'A'; while (used.has(L)) L = String.fromCharCode(L.charCodeAt(0) + 1);
-      S.bnk.forEach(x => { if (sel.B.has(x.id)) x.lettre = L; }); sel.B.clear(); render(); refreshAll();
+      persistBankData('mouvements/lettre', 'PUT', { ids: [...sel.B].map(Number), letter: L }).then(() => {
+        sel.B.clear();
+      }).catch(error => msg(`Lettrage impossible : ${esc(error.message)}`));
     },
     auto: () => autoDialog(),
     asstD: () => assistant(-1), asstE: () => assistant(1),
@@ -568,9 +680,29 @@ function buildRapp() {
       preview('ETAT DE RAPPROCHEMENT', `Compte : ${esc(bankLabel(c.bank))}　·　Jusqu’au ${toFr(c.until)}${sd ? `　·　Solde de départ : ${esc(sd.d || '0,00')} (D) / ${esc(sd.c || '0,00')} (C)` : ''}`,
         `<h3 style="font-size:13px">Écritures comptables non rapprochées</h3>${t(['Libellé', 'Date', 'Référence', 'Montant'], A.map(x => [x.libelle, x.date, x.ref, x.montant]), ta)}<h3 style="font-size:13px">Opérations bancaires non rapprochées</h3>${t(['Opération', 'Date', 'Référence', 'Montant'], B.map(x => [x.op, x.date, x.ref, x.montant]), tb)}<p><b>Écart : ${fmt(ta - tb)}</b></p>`);
     },
-    bAdd() { const c = need(); if (!c) return; bankForm('AJOUTER UNE OPÉRATION BANCAIRE', null, o => { S.bnk.push({ id: 'B' + (++S.seq.id), bank: c.bank, inj: '', status: 'open', lettre: '', ...o }); render(); refreshAll(); }); },
-    bEdit() { if (sel.B.size !== 1) return msg('Veuillez sélectionner une seule opération bancaire.'); const x = S.bnk.find(b => b.id === [...sel.B][0]); bankForm('MODIFIER L’OPÉRATION BANCAIRE', x, o => { Object.assign(x, o); render(); refreshAll(); }); },
-    bDel() { if (!sel.B.size) return msg('Veuillez sélectionner au moins une opération bancaire.'); ask(`Supprimer ${sel.B.size} opération(s) bancaire(s) ?`, () => { S.bnk = S.bnk.filter(x => !sel.B.has(x.id)); sel.B.clear(); render(); refreshAll(); }); },
+    bAdd() {
+      const c = need(); if (!c) return;
+      bankForm('AJOUTER UNE OPÉRATION BANCAIRE', null, (o, close, root) =>
+        persistDialog(close, root, 'mouvements', 'POST', { bank: c.bank, ...o }));
+    },
+    bEdit() {
+      if (sel.B.size !== 1) return msg('Veuillez sélectionner une seule opération bancaire.');
+      const x = S.bnk.find(b => b.id === [...sel.B][0]);
+      if (!x || x.status !== 'open') return msg('Seul un mouvement bancaire non rapproché peut être modifié.');
+      bankForm('MODIFIER L’OPÉRATION BANCAIRE', x, (o, close, root) =>
+        persistDialog(close, root, `mouvements/${encodeURIComponent(x.id)}`, 'PUT', { bank: x.bank, ...o }));
+    },
+    bDel() {
+      if (!sel.B.size) return msg('Veuillez sélectionner au moins une opération bancaire.');
+      ask(`Supprimer ${sel.B.size} opération(s) bancaire(s) ?`, async () => {
+        try {
+          await persistBankData('mouvements', 'DELETE', { ids: [...sel.B].map(Number) });
+          sel.B.clear();
+        } catch (error) {
+          msg(`Suppression impossible : ${esc(error.message)}`);
+        }
+      });
+    },
   });
   function assistant(sign) {
     const c = need(); if (!c) return;
@@ -580,7 +712,22 @@ function buildRapp() {
     dialog({
       title: sign < 0 ? 'ASSISTANT DÉCAISSEMENT' : 'ASSISTANT ENCAISSEMENT', width: 780,
       body: `<div class="bank-table-wrap"><table class="data-table bank-table"><thead><tr><th class="cb"></th><th>Écriture comptable</th><th>Date</th><th>Opération bancaire</th><th>Date</th><th class="num">Montant</th></tr></thead><tbody>${pairs.map((p, i) => `<tr><td class="cb"><input type="checkbox" data-i="${i}" checked/></td><td>${esc(p[0].libelle)}</td><td>${toFr(p[0].date)}</td><td>${esc(p[1].op)}</td><td>${toFr(p[1].date)}</td><td class="num">${fmt(p[0].montant)}</td></tr>`).join('')}</tbody></table></div>`,
-      buttons: [{ label: 'Valider', icon: 'check', primary: true, action: (cl, r) => { const ch = $$('[data-i]:checked', r).map(i => pairs[+i.dataset.i]); if (!ch.length) { msg('Aucune ligne cochée.'); return false; } ch.forEach(p => record([p[0].id], [p[1].id], 0, '', c.bank)); sel.A.clear(); sel.B.clear(); render(); refreshAll(); } }, { label: 'Fermer', icon: 'x' }],
+      buttons: [{ label: 'Valider', icon: 'check', primary: true, action: (close, r) => {
+        const ch = $$('[data-i]:checked', r).map(i => pairs[+i.dataset.i]);
+        if (!ch.length) { msg('Aucune ligne cochée.'); return false; }
+        (async () => {
+          let completed = 0;
+          for (const pair of ch) {
+            if (!await record([pair[0].id], [pair[1].id], 0, '', c.bank)) break;
+            completed++;
+          }
+          if (completed) {
+            try { await reloadBankData(); sel.A.clear(); sel.B.clear(); close(); }
+            catch (error) { msg(`Actualisation impossible : ${esc(error.message)}`); }
+          }
+        })();
+        return false;
+      } }, { label: 'Fermer', icon: 'x' }],
     });
   }
 
@@ -644,9 +791,23 @@ function buildRapp() {
         action: (close, r) => {
           const ch = $$('[data-p]:checked', r).map(i => props[+i.dataset.p]);
           if (!ch.length) { msg('Aucune proposition sélectionnée.'); return false; }
-          ch.forEach(p => record(p.a.map(x => x.id), p.b.map(x => x.id), 0, '', c.bank));
-          sel.A.clear(); sel.B.clear(); render(); refreshAll();
-          setTimeout(() => msg(`${ch.length} rapprochement(s) automatique(s) effectué(s).`), 0);
+          (async () => {
+            let completed = 0;
+            for (const proposal of ch) {
+              if (!await record(proposal.a.map(x => x.id), proposal.b.map(x => x.id), 0, '', c.bank)) break;
+              completed++;
+            }
+            if (!completed) return;
+            try {
+              await reloadBankData();
+              sel.A.clear(); sel.B.clear();
+              close();
+              msg(`${completed} rapprochement(s) automatique(s) enregistré(s).`);
+            } catch (error) {
+              msg(`Actualisation impossible : ${esc(error.message)}`);
+            }
+          })();
+          return false;
         },
       }, { label: 'Fermer', icon: 'x' }],
       mount: r => {
@@ -682,7 +843,15 @@ function buildMatched() {
   wire(v, 'matched', {
     undo() {
       const id = selId(wrap); if (!id) return msg('Veuillez sélectionner un rapprochement.');
-      ask(`Annuler le rapprochement ${id} ?`, () => { const m = S.matches.find(x => x.id === id); S.acc.forEach(x => { if (x.matchId === id) { x.status = 'open'; delete x.matchId; } }); S.bnk.forEach(x => { if (x.matchId === id) { x.status = 'open'; delete x.matchId; } }); S.matches = S.matches.filter(x => x !== m); refreshAll(); });
+      const match = S.matches.find(x => x.id === id);
+      if (!match) return msg('Rapprochement introuvable.');
+      ask(`Annuler le rapprochement ${id} ?`, async () => {
+        try {
+          await persistBankData(`rapprochements/${encodeURIComponent(match.bank)}/${encodeURIComponent(id)}`, 'DELETE');
+        } catch (error) {
+          msg(`Annulation impossible : ${esc(error.message)}`);
+        }
+      });
     },
   });
   refresh(); return { el: v, refresh };
@@ -699,7 +868,11 @@ function buildLettres() {
     $('tbody', v).innerHTML = r.length ? r.map(x => `<tr data-id="${x.id}" class="${keep === x.id ? 'row-selected' : ''}"><td><b class="lt">${x.lettre}</b></td><td>${esc(bankLabel(x.bank))}</td><td>${esc(x.op)}</td><td>${toFr(x.date)}</td><td>${esc(x.ref)}</td><td class="num ${x.montant < 0 ? 'debit' : 'credit'}">${fmt(x.montant)}</td></tr>`).join('') : emptyRow(6);
   };
   gridSelect(wrap); $('#lBank', v).onchange = refresh;
-  wire(v, 'lettres', { unlet() { const id = selId(wrap); if (!id) return msg('Veuillez sélectionner un mouvement lettré.'); const L = S.bnk.find(x => x.id === id).lettre; S.bnk.forEach(x => { if (x.lettre === L) x.lettre = ''; }); refreshAll(); } });
+  wire(v, 'lettres', { unlet() {
+    const id = selId(wrap); if (!id) return msg('Veuillez sélectionner un mouvement lettré.');
+    persistBankData('mouvements/lettre', 'PUT', { ids: [Number(id)], letter: '' })
+      .catch(error => msg(`Délettrage impossible : ${esc(error.message)}`));
+  } });
   refresh(); return { el: v, refresh };
 }
 
@@ -714,8 +887,17 @@ function buildFrais() {
     $('tbody', v).innerHTML = r.length ? r.map(x => `<tr data-id="${x.id}" class="${keep === x.id ? 'row-selected' : ''}"><td class="cb"><input type="checkbox" ${x.frais ? 'checked' : ''}/></td><td>${esc(bankLabel(x.bank))}</td><td>${esc(x.op)}</td><td>${toFr(x.date)}</td><td>${esc(x.ref)}</td><td class="num ${x.montant < 0 ? 'debit' : 'credit'}">${fmt(x.montant)}</td></tr>`).join('') : emptyRow(6);
   };
   gridSelect(wrap); $('#fBank', v).onchange = refresh;
-  wrap.addEventListener('change', e => { if (e.target.type !== 'checkbox') return; const id = e.target.closest('tr').dataset.id; S.bnk.find(x => x.id === id).frais = e.target.checked; refreshAll(); });
-  const set = val => { const id = selId(wrap); if (!id) return msg('Veuillez sélectionner une opération bancaire.'); S.bnk.find(x => x.id === id).frais = val; refreshAll(); };
+  wrap.addEventListener('change', e => {
+    if (e.target.type !== 'checkbox') return;
+    const id = e.target.closest('tr').dataset.id;
+    persistBankData('mouvements/frais', 'PUT', { ids: [Number(id)], fee: e.target.checked })
+      .catch(error => msg(`Mise à jour des frais impossible : ${esc(error.message)}`));
+  });
+  const set = val => {
+    const id = selId(wrap); if (!id) return msg('Veuillez sélectionner une opération bancaire.');
+    persistBankData('mouvements/frais', 'PUT', { ids: [Number(id)], fee: val })
+      .catch(error => msg(`Mise à jour des frais impossible : ${esc(error.message)}`));
+  };
   wire(v, 'frais', { mark: () => set(true), unmark: () => set(false) });
   refresh(); return { el: v, refresh };
 }
@@ -729,13 +911,31 @@ function buildMotifs() {
   gridSelect(wrap);
   const form = (m, ok) => dialog({
     title: m ? 'MODIFIER LE MOTIF' : 'AJOUTER UN MOTIF', width: 460,
-    body: `<div class="form-grid"><label>Code <i class="req">*</i></label><div class="inline"><input id="mCode" value="${m ? m.code : pad(S.motifs.length + 1, 2)}" ${m ? 'readonly' : ''}/></div><label>Libellé <i class="req">*</i></label><div class="inline"><input id="mLib" value="${esc(m ? m.label : '')}"/></div></div>`,
-    buttons: [{ label: 'Valider', icon: 'check', primary: true, action: (c, r) => { const code = $('#mCode', r).value.trim(), lib = $('#mLib', r).value.trim(); if (!code || !lib) { msg('Veuillez renseigner le code et le libellé.'); return false; } if (!m && S.motifs.some(x => x.code === code)) { msg('Ce code existe déjà.'); return false; } ok(code, lib); } }, { label: 'Fermer', icon: 'x' }],
+    body: `<div class="form-grid"><label>Code</label><div class="inline"><input id="mCode" value="${m ? esc(m.code) : 'Attribué automatiquement'}" readonly/></div><label>Libellé <i class="req">*</i></label><div class="inline"><input id="mLib" value="${esc(m ? m.label : '')}"/></div></div>`,
+    buttons: [{ label: 'Valider', icon: 'check', primary: true, action: (close, r) => {
+      const code = $('#mCode', r).value.trim(), lib = $('#mLib', r).value.trim();
+      if (!code || !lib) { msg('Veuillez renseigner le code et le libellé.'); return false; }
+      if (!m && S.motifs.some(x => x.code === code)) { msg('Ce code existe déjà.'); return false; }
+      return ok(code, lib, close, r);
+    } }, { label: 'Fermer', icon: 'x' }],
   });
   wire(v, 'motifs', {
-    add: () => form(null, (code, label) => { S.motifs.push({ code, label }); refreshAll(); }),
-    edit() { const m = S.motifs.find(x => x.code === selId(wrap)); if (!m) return msg('Veuillez sélectionner un motif.'); form(m, (c, l) => { m.label = l; refreshAll(); }); },
-    del() { const m = S.motifs.find(x => x.code === selId(wrap)); if (!m) return msg('Veuillez sélectionner un motif.'); ask(`Supprimer le motif « ${esc(m.label)} » ?`, () => { S.motifs = S.motifs.filter(x => x !== m); refreshAll(); }); },
+    add: () => form(null, (code, label, close, root) =>
+      persistDialog(close, root, 'motifs', 'POST', { label })),
+    edit() {
+      const m = S.motifs.find(x => x.code === selId(wrap));
+      if (!m) return msg('Veuillez sélectionner un motif.');
+      form(m, (code, label, close, root) =>
+        persistDialog(close, root, `motifs/${encodeURIComponent(m.code)}`, 'PUT', { label }));
+    },
+    del() {
+      const m = S.motifs.find(x => x.code === selId(wrap));
+      if (!m) return msg('Veuillez sélectionner un motif.');
+      ask(`Supprimer le motif « ${esc(m.label)} » ?`, async () => {
+        try { await persistBankData(`motifs/${encodeURIComponent(m.code)}`, 'DELETE'); }
+        catch (error) { msg(`Suppression impossible : ${esc(error.message)}`); }
+      });
+    },
   });
   refresh(); return { el: v, refresh };
 }
@@ -762,29 +962,72 @@ function popup(anchor) {
   document.body.append(p);
   setTimeout(() => document.addEventListener('click', function h() { p.remove(); document.removeEventListener('click', h); }, { once: true }), 0);
 }
-function enterModule() {
-  S.company = $('#company').selectedOptions[0].textContent; S.exercice = $('#fiscalYear').value;
+async function enterModule() {
+  const companyCode = $('#company').value;
+  const exercice = $('#fiscalYear').value;
+  try {
+    await coreRequest('contexte', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ codeSociete: companyCode, codeExercice: exercice }),
+    });
+    const response = await coreRequest('rapprochement/donnees');
+    applyBankData(await response.json());
+  } catch (error) {
+    msg(`Impossible d’enregistrer le contexte : ${esc(error.message)}`);
+    return;
+  }
+  S.companyCode = companyCode;
+  S.company = $('#company').selectedOptions[0].textContent;
+  S.exercice = exercice;
   $('#loginView').classList.add('hidden'); $('#shellView').classList.remove('hidden');
   $('#companyLabel').textContent = '— ' + S.company; $('#exerciceLabel').textContent = 'Exercice ' + S.exercice;
+  $('#profileUsername').firstChild.textContent = S.user;
+  $('#profileInitial').textContent = S.user.charAt(0).toUpperCase();
   S.tabs = []; S.active = null; initShell();
 }
 
 /* ---------- Connexion ---------- */
 fillIcons();
-$('#username').onfocus = () => $('#credentialSuggestions').style.display = 'block';
-$('#username').oninput = e => { if (e.target.value === 'admin') $('#credentialSuggestions').style.display = 'none'; };
-$('#username').onblur = () => setTimeout(() => $('#credentialSuggestions').style.display = 'none', 150);
-$('#credentialSuggestions').onmousedown = () => { $('#username').value = 'admin'; $('#credentialSuggestions').style.display = 'none'; };
-$('#togglePassword').onclick = () => { const p = $('#password'); if (p.value === '••••••••' && p.type === 'password') { p.type = 'text'; } else p.type = p.type === 'password' ? 'text' : 'password'; };
+$('#togglePassword').onclick = () => { const p = $('#password'); p.type = p.type === 'password' ? 'text' : 'password'; };
 $('#forgotLink').onclick = e => { e.preventDefault(); msg('Veuillez contacter l’administrateur du système pour réinitialiser votre mot de passe.'); };
 $('#helpBtn').onclick = () => msg('Module Rapprochement bancaire — pour toute assistance, contactez le support CLINISYS.');
 $('#langBtn').onclick = () => msg('Seule la langue française est disponible dans ce module.');
-$('#credentialsBtn').onclick = () => {
-  if (!$('#username').value.trim() || !$('#password').value.trim()) return msg('Veuillez saisir votre identifiant et votre mot de passe.');
-  $('#authStep1').classList.add('hidden'); $('#authStep2').classList.remove('hidden');
-  $('#authTitle').textContent = 'Choisir l’environnement'; $('#authSubtitle').textContent = 'Sélectionnez la société et l’exercice'; $('#company').focus();
+$('#credentialsBtn').onclick = async () => {
+  const username = $('#username').value.trim();
+  const password = $('#password').value;
+  if (!username || !password) return msg('Veuillez saisir votre identifiant et votre mot de passe.');
+  const button = $('#credentialsBtn');
+  button.disabled = true;
+  try {
+    const response = await fetch(new URL('login', document.baseURI), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ username, password }),
+    });
+    if (response.status === 401) throw new Error('Identifiant ou mot de passe incorrect.');
+    if (!response.ok) throw new Error(`Le serveur a répondu (${response.status}).`);
+    S.sessionToken = (await response.text()).trim();
+    if (!S.sessionToken) throw new Error('Le serveur n’a pas renvoyé de jeton de session.');
+    S.user = username;
+    await loadCompanies();
+    $('#authStep1').classList.add('hidden'); $('#authStep2').classList.remove('hidden');
+    $('#authTitle').textContent = 'Choisir l’environnement'; $('#authSubtitle').textContent = 'Sélectionnez la société et l’exercice'; $('#company').focus();
+  } catch (error) {
+    S.sessionToken = '';
+    msg(`Connexion impossible : ${esc(error.message)}`);
+  } finally {
+    button.disabled = false;
+  }
 };
 $('#backToCredentials').onclick = () => { $('#authStep2').classList.add('hidden'); $('#authStep1').classList.remove('hidden'); $('#authTitle').textContent = 'Connexion'; $('#authSubtitle').textContent = 'Accédez à votre espace de travail'; $('#username').focus(); };
+$('#company').onchange = async () => {
+  try {
+    await loadExercises($('#company').value);
+  } catch (error) {
+    msg(`Impossible de charger les exercices : ${esc(error.message)}`);
+  }
+};
 $('#loginForm').onsubmit = e => {
   e.preventDefault();
   if (!$('#authStep1').classList.contains('hidden')) return $('#credentialsBtn').click();
