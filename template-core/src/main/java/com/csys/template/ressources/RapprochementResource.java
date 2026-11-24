@@ -336,11 +336,11 @@ public class RapprochementResource {
         validateMovement(request, year);
         requireAccount(company, request.bank);
         int updated = jdbc.update("UPDATE dbo.Releve_Banque SET [Date] = ?, Mode_P = ?, Montant = ?, "
-                + "Reference = ?, libelle = ?, Sens = ?, isfraisBanc = ? "
+                + "Reference = ?, libelle = ?, isfraisBanc = ? "
                 + "WHERE code = ? AND CodeSoc = ? AND NumCpt = ? AND Exercice = ? AND COALESCE(Rap, '0') = '0'",
                 java.sql.Date.valueOf(parseDate(request.date)), request.operation,
                 signedAmount(request.amount, request.direction), request.reference, request.operation,
-                "enc".equals(request.direction) ? "E" : "S", request.fee, id, company, request.bank, String.valueOf(year));
+                request.fee, id, company, request.bank, String.valueOf(year));
         if (updated == 0) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Mouvement introuvable ou déjà rapproché.");
         }

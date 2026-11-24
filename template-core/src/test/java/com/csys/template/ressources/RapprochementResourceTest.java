@@ -61,6 +61,26 @@ class RapprochementResourceTest {
     }
 
     @Test
+    void doesNotUpdateComputedBankMovementColumn() {
+        RecordingJdbcTemplate jdbc = new RecordingJdbcTemplate();
+        RapprochementResource resource = new RapprochementResource(jdbc);
+
+        RapprochementResource.MovementRequest request = new RapprochementResource.MovementRequest();
+        request.bank = "123";
+        request.operation = "Virement";
+        request.date = "2026-11-21";
+        request.reference = "REF-1";
+        request.amount = new BigDecimal("12.50");
+        request.direction = "enc";
+
+        resource.updateMovement(1L, request, session());
+
+        RecordedUpdate update = jdbc.lastUpdate();
+        assertFalse(update.sql.contains("Sens ="));
+        assertEquals(10, update.arguments.length);
+    }
+
+    @Test
     void storesOpeningBalanceWithTenCharacterInjectionCode() {
         RecordingJdbcTemplate jdbc = new RecordingJdbcTemplate();
         RapprochementResource resource = new RapprochementResource(jdbc);

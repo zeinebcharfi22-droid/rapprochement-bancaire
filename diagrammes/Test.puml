@@ -1,0 +1,207 @@
+@startuml
+title Modèle de domaine et architecture — template-core
+skinparam classAttributeIconSize 0
+hide empty members
+
+package "com.csys.template.domain" {
+  class Societe <<Entity>> {
+    code : String <<PK>>
+    nom : String
+    tel : String
+    fax : String
+    adresse : String
+    matFisc : String
+    matCNSS : String
+  }
+
+  class Exercice <<Entity>> {
+    dateD : Date
+    dateF : Date
+    defaultExercice : boolean
+    cloturer : boolean
+  }
+
+  class ExercicePK <<Embeddable, PK composite>> {
+    codeSoc : String
+    exercice : String
+  }
+
+  class User <<Entity>> {
+    username : String <<PK>>
+    password : String
+    description : String
+  }
+
+  class CompteBancaire <<Entity>>
+  class CompteBancairePK <<EmbeddedId>>
+  class CptMvtBr <<Entity>>
+  class CptMvtBrPK <<EmbeddedId>>
+  class EntEcriture <<Entity>>
+  class EntEcriturePK <<EmbeddedId>>
+  class ReleveBanque <<Entity>>
+  class ReleveBanquePK <<IdClass>>
+  class ReleveEntete <<Entity>>
+  class ReleveEntetePK <<EmbeddedId>>
+  class Rapprochement <<Entity>>
+  class RapprochementPK <<EmbeddedId>>
+  class MotifDiffMntRapproch <<Entity>>
+  class PrmExtrait <<Entity>>
+  class PrmExtraitPK <<EmbeddedId>>
+}
+
+package "com.csys.template.dto" {
+  class SocieteDTO
+  class ExerciceDTO
+  class UserDTO
+  class ContexteSessionDTO
+  class CompteBancaireDTO
+  class CptMvtBrDTO
+  class EntEcritureDTO
+  class ReleveBanqueDTO
+  class ReleveEnteteDTO
+  class RapprochementDTO
+  class MotifDiffMntRapprochDTO
+  class PrmExtraitDTO
+}
+
+package "com.csys.template.repository" {
+  interface SocieteRepository
+  interface ExerciceRepository
+  interface UserRepository
+  interface CompteBancaireRepository
+  interface CptMvtBrRepository
+  interface EntEcritureRepository
+  interface ReleveBanqueRepository
+  interface ReleveEnteteRepository
+  interface RapprochementRepository
+  interface MotifDiffMntRapprochRepository
+  interface PrmExtraitRepository
+}
+
+package "com.csys.template.service" {
+  class SocieteService
+  class ExerciceService
+  class UserService
+}
+
+package "com.csys.template.factory" {
+  class SocieteFactory
+  class ExerciceFactory
+  class UserFactory
+  class CompteBancaireFactory
+  class CptMvtBrFactory
+  class EntEcritureFactory
+  class ReleveBanqueFactory
+  class ReleveEnteteFactory
+  class RapprochementFactory
+  class MotifDiffMntRapprochFactory
+  class PrmExtraitFactory
+}
+
+package "com.csys.template.ressources" {
+  class SocieteResource
+  class ExerciceResource
+  class UserResource
+  class RapprochementResource
+}
+
+package "com.csys.template.config.jpa.audit" {
+  class Revision <<Envers revision>>
+}
+
+package "com.csys.template.util" {
+  class CronError <<Entity>>
+  interface CronErrorRepository
+}
+
+class "Tables bancaires COMPTATIZ" as BankTables <<SQL>>
+class JdbcTemplate <<Spring>>
+
+Exercice *-- "1" ExercicePK : clé intégrée
+Exercice ..> Societe : CodeSoc dans la clé\n(lien métier, pas d'association JPA)
+
+CompteBancaire *-- CompteBancairePK
+CptMvtBr *-- CptMvtBrPK
+EntEcriture *-- EntEcriturePK
+ReleveBanque ..> ReleveBanquePK : @IdClass
+ReleveEntete *-- ReleveEntetePK
+Rapprochement *-- RapprochementPK
+PrmExtrait *-- PrmExtraitPK
+
+SocieteRepository ..> Societe
+ExerciceRepository ..> Exercice
+UserRepository ..> User
+CompteBancaireRepository ..> CompteBancaire
+CptMvtBrRepository ..> CptMvtBr
+EntEcritureRepository ..> EntEcriture
+ReleveBanqueRepository ..> ReleveBanque
+ReleveEnteteRepository ..> ReleveEntete
+RapprochementRepository ..> Rapprochement
+MotifDiffMntRapprochRepository ..> MotifDiffMntRapproch
+PrmExtraitRepository ..> PrmExtrait
+
+SocieteService --> SocieteRepository
+ExerciceService --> ExerciceRepository
+UserService --> UserRepository
+
+SocieteService ..> SocieteFactory
+SocieteFactory ..> SocieteDTO
+SocieteFactory ..> Societe
+ExerciceService ..> ExerciceFactory
+ExerciceFactory ..> ExerciceDTO
+ExerciceFactory ..> Exercice
+UserService ..> UserFactory
+UserFactory ..> UserDTO
+UserFactory ..> User
+
+CompteBancaireFactory ..> CompteBancaire
+CompteBancaireFactory ..> CompteBancaireDTO
+CptMvtBrFactory ..> CptMvtBr
+CptMvtBrFactory ..> CptMvtBrDTO
+EntEcritureFactory ..> EntEcriture
+EntEcritureFactory ..> EntEcritureDTO
+ReleveBanqueFactory ..> ReleveBanque
+ReleveBanqueFactory ..> ReleveBanqueDTO
+ReleveEnteteFactory ..> ReleveEntete
+ReleveEnteteFactory ..> ReleveEnteteDTO
+RapprochementFactory ..> Rapprochement
+RapprochementFactory ..> RapprochementDTO
+MotifDiffMntRapprochFactory ..> MotifDiffMntRapproch
+MotifDiffMntRapprochFactory ..> MotifDiffMntRapprochDTO
+PrmExtraitFactory ..> PrmExtrait
+PrmExtraitFactory ..> PrmExtraitDTO
+
+SocieteResource --> SocieteService
+ExerciceResource --> ExerciceService
+ExerciceResource ..> ContexteSessionDTO
+UserResource --> UserService
+RapprochementResource --> JdbcTemplate
+JdbcTemplate --> BankTables
+CronErrorRepository ..> CronError
+
+note right of CptMvtBr
+  La clé primaire contient OrdLig.
+  Le DDL fourni référence aussi ent_ecritureBr,
+  mais son entité n'est pas créée ici car son DDL manque.
+end note
+
+note right of User
+  L'entité JPA cible [user].
+  Le service de connexion DomainUserDetailsService
+  interroge séparément [Access Control] avec JDBC.
+end note
+
+note right of BankTables
+  Des entités, DTO, factories et repositories JPA
+  sont maintenant définis pour les huit tables.
+  RapprochementResource utilise encore JdbcTemplate;
+  ces repositories ne sont pas encore utilisés par l'API.
+end note
+
+note bottom of Revision
+  Revision est la classe de révision Hibernate Envers.
+  Les entités métier n'exposent pas de relation Java directe
+  vers elle; Envers gère les métadonnées d'audit.
+end note
+
+@enduml
