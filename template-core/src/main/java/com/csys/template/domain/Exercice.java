@@ -6,6 +6,9 @@ import javax.persistence.Basic;
 import javax.persistence.Column;
 import javax.persistence.EmbeddedId;
 import javax.persistence.Entity;
+import javax.persistence.FetchType;
+import javax.persistence.JoinColumn;
+import javax.persistence.ManyToOne;
 import javax.persistence.Table;
 import javax.persistence.Temporal;
 import javax.persistence.TemporalType;
@@ -25,6 +28,11 @@ public class Exercice implements Serializable {
 
     @EmbeddedId
     protected ExercicePK exercicePK;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "CodeSoc", referencedColumnName = "Code", nullable = false,
+            insertable = false, updatable = false)
+    private Societe societe;
 
     @Temporal(TemporalType.TIMESTAMP)
     @Column(name = "DateD")
@@ -75,6 +83,14 @@ public class Exercice implements Serializable {
     /** Définit la clé composée société/exercice. */
     public void setExercicePK(ExercicePK exercicePK) {
         this.exercicePK = exercicePK;
+    }
+
+    public Societe getSociete() {
+        return societe;
+    }
+
+    public void setSociete(Societe societe) {
+        this.societe = societe;
     }
 
     /** @return date de début */

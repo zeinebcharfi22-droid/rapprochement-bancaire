@@ -20,6 +20,8 @@ class BankTableMappingTest {
                 .build();
         try {
             Metadata metadata = new MetadataSources(registry)
+                    .addAnnotatedClass(Societe.class)
+                    .addAnnotatedClass(Exercice.class)
                     .addAnnotatedClass(CompteBancaire.class)
                     .addAnnotatedClass(CptMvtBr.class)
                     .addAnnotatedClass(EntEcriture.class)
@@ -30,6 +32,8 @@ class BankTableMappingTest {
                     .addAnnotatedClass(PrmExtrait.class)
                     .buildMetadata();
 
+            assertNotNull(metadata.getEntityBinding(Societe.class.getName()));
+            assertNotNull(metadata.getEntityBinding(Exercice.class.getName()));
             assertNotNull(metadata.getEntityBinding(CompteBancaire.class.getName()));
             assertNotNull(metadata.getEntityBinding(CptMvtBr.class.getName()));
             assertNotNull(metadata.getEntityBinding(EntEcriture.class.getName()));
@@ -38,6 +42,18 @@ class BankTableMappingTest {
             assertNotNull(metadata.getEntityBinding(Rapprochement.class.getName()));
             assertNotNull(metadata.getEntityBinding(MotifDiffMntRapproch.class.getName()));
             assertNotNull(metadata.getEntityBinding(PrmExtrait.class.getName()));
+
+            assertNotNull(metadata.getEntityBinding(Exercice.class.getName()).getProperty("societe"));
+            assertNotNull(metadata.getEntityBinding(CompteBancaire.class.getName()).getProperty("societe"));
+            assertNotNull(metadata.getEntityBinding(CptMvtBr.class.getName()).getProperty("societe"));
+            assertNotNull(metadata.getEntityBinding(CptMvtBr.class.getName()).getProperty("compteBancaire"));
+            assertNotNull(metadata.getEntityBinding(EntEcriture.class.getName()).getProperty("societe"));
+            assertNotNull(metadata.getEntityBinding(ReleveBanque.class.getName()).getProperty("societe"));
+            assertNotNull(metadata.getEntityBinding(ReleveBanque.class.getName()).getProperty("compteBancaire"));
+            assertNotNull(metadata.getEntityBinding(ReleveEntete.class.getName()).getProperty("societe"));
+            assertNotNull(metadata.getEntityBinding(ReleveEntete.class.getName()).getProperty("compteBancaire"));
+            assertNotNull(metadata.getEntityBinding(MotifDiffMntRapproch.class.getName()).getProperty("societe"));
+            assertNotNull(metadata.getEntityBinding(PrmExtrait.class.getName()).getProperty("societe"));
         } finally {
             StandardServiceRegistryBuilder.destroy(registry);
         }

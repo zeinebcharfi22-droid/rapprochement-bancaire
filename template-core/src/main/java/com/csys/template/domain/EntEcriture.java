@@ -2,9 +2,12 @@ package com.csys.template.domain;
 
 import java.io.Serializable;
 import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.Table;
 import javax.persistence.EmbeddedId;
+import javax.persistence.Entity;
+import javax.persistence.FetchType;
+import javax.persistence.JoinColumn;
+import javax.persistence.ManyToOne;
+import javax.persistence.Table;
 import javax.persistence.Temporal;
 import javax.persistence.TemporalType;
 import javax.validation.constraints.NotNull;
@@ -19,6 +22,11 @@ public class EntEcriture implements Serializable {
 
     @EmbeddedId
     private EntEcriturePK id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "CodeSoc", referencedColumnName = "Code", nullable = false,
+            insertable = false, updatable = false)
+    private Societe societe;
 
     @NotNull
     @Column(name = "Montant", nullable = false, precision = 18, scale = 3)
@@ -61,6 +69,14 @@ public class EntEcriture implements Serializable {
 
     public void setId(EntEcriturePK id) {
         this.id = id;
+    }
+
+    public Societe getSociete() {
+        return societe;
+    }
+
+    public void setSociete(Societe societe) {
+        this.societe = societe;
     }
 
     public Date getDatMvt() {

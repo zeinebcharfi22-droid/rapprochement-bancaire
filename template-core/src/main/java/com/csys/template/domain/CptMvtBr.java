@@ -3,6 +3,10 @@ package com.csys.template.domain;
 import java.io.Serializable;
 import javax.persistence.Column;
 import javax.persistence.Entity;
+import javax.persistence.FetchType;
+import javax.persistence.JoinColumn;
+import javax.persistence.JoinColumns;
+import javax.persistence.ManyToOne;
 import javax.persistence.Table;
 import javax.persistence.EmbeddedId;
 import javax.persistence.Temporal;
@@ -19,6 +23,20 @@ public class CptMvtBr implements Serializable {
 
     @EmbeddedId
     private CptMvtBrPK id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "CodeSoc", referencedColumnName = "Code", nullable = false,
+            insertable = false, updatable = false)
+    private Societe societe;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumns({
+        @JoinColumn(name = "NumCpt", referencedColumnName = "numCompteB", nullable = false,
+                insertable = false, updatable = false),
+        @JoinColumn(name = "CodeSoc", referencedColumnName = "CodeSoc", nullable = false,
+                insertable = false, updatable = false)
+    })
+    private CompteBancaire compteBancaire;
 
     @NotNull
     @Column(name = "NumCpt", nullable = false, length = 10)
@@ -62,6 +80,22 @@ public class CptMvtBr implements Serializable {
 
     public void setId(CptMvtBrPK id) {
         this.id = id;
+    }
+
+    public Societe getSociete() {
+        return societe;
+    }
+
+    public void setSociete(Societe societe) {
+        this.societe = societe;
+    }
+
+    public CompteBancaire getCompteBancaire() {
+        return compteBancaire;
+    }
+
+    public void setCompteBancaire(CompteBancaire compteBancaire) {
+        this.compteBancaire = compteBancaire;
     }
 
     public Date getDatMvt() {

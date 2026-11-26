@@ -5,6 +5,9 @@ import javax.persistence.Column;
 import javax.persistence.Entity;
 import javax.persistence.Table;
 import javax.persistence.EmbeddedId;
+import javax.persistence.FetchType;
+import javax.persistence.JoinColumn;
+import javax.persistence.ManyToOne;
 import javax.validation.constraints.NotNull;
 
 @Entity
@@ -16,7 +19,20 @@ public class PrmExtrait implements Serializable {
     @EmbeddedId
     private PrmExtraitPK id;
 
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "CodeSoc", referencedColumnName = "Code", nullable = false,
+            insertable = false, updatable = false)
+    private Societe societe;
+
     public PrmExtrait() {
+    }
+
+    public Societe getSociete() {
+        return societe;
+    }
+
+    public void setSociete(Societe societe) {
+        this.societe = societe;
     }
 
     public PrmExtraitPK getId() {

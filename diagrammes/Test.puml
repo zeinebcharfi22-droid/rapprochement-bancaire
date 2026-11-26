@@ -1,207 +1,138 @@
 @startuml
-title Modèle de domaine et architecture — template-core
+title Tables principales de l'application — COMPTATIZ
+hide methods
 skinparam classAttributeIconSize 0
-hide empty members
 
-package "com.csys.template.domain" {
-  class Societe <<Entity>> {
-    code : String <<PK>>
-    nom : String
-    tel : String
-    fax : String
-    adresse : String
-    matFisc : String
-    matCNSS : String
+package "Tables principales" {
+  class Societe <<table>> {
+    Code : String <<PK>>
+    Nom : String
   }
 
-  class Exercice <<Entity>> {
-    dateD : Date
-    dateF : Date
-    defaultExercice : boolean
-    cloturer : boolean
+  class Exercice <<table>> {
+    CodeSoc : String <<PK>>
+    Exercice : String <<PK>>
+    DateD : Date
+    DateF : Date
   }
 
-  class ExercicePK <<Embeddable, PK composite>> {
-    codeSoc : String
-    exercice : String
-  }
-
-  class User <<Entity>> {
+  class User <<table [user]>> {
     username : String <<PK>>
     password : String
     description : String
   }
 
-  class CompteBancaire <<Entity>>
-  class CompteBancairePK <<EmbeddedId>>
-  class CptMvtBr <<Entity>>
-  class CptMvtBrPK <<EmbeddedId>>
-  class EntEcriture <<Entity>>
-  class EntEcriturePK <<EmbeddedId>>
-  class ReleveBanque <<Entity>>
-  class ReleveBanquePK <<IdClass>>
-  class ReleveEntete <<Entity>>
-  class ReleveEntetePK <<EmbeddedId>>
-  class Rapprochement <<Entity>>
-  class RapprochementPK <<EmbeddedId>>
-  class MotifDiffMntRapproch <<Entity>>
-  class PrmExtrait <<Entity>>
-  class PrmExtraitPK <<EmbeddedId>>
+  class CompteBancaire <<table>> {
+    numCompteB : String <<PK>>
+    CodeSoc : String <<PK>>
+    desCompteB : String
+    fraisTVAGrouper : boolean
+    CodJou : String
+  }
+
+  class CptMvtBr <<table>> {
+    datMvt : Date <<PK>>
+    codJou : String <<PK>>
+    codEcr : String <<PK>>
+    CodeSoc : String <<PK>>
+    OrdLig : String <<PK>>
+    NumCpt : String
+    libMvt : String
+    debCpt : decimal
+    creCpt : decimal
+    exercice : int <<calcule>>
+  }
+
+  class Ent_Ecriture <<table>> {
+    DatMvt : DateTime <<PK>>
+    CodJou : String <<PK>>
+    CodEcr : String <<PK>>
+    CodeSoc : String <<PK>>
+    Montant : decimal
+    codRap : String
+  }
+
+  class Releve_Banque <<table>> {
+    code : long <<PK, identity>>
+    CodeSoc : String <<PK>>
+    Date : DateTime
+    NumCpt : String
+    Exercice : String
+    Montant : decimal
+    Rap : String
+    Code_Inject : String
+    Sens : String <<calcule>>
+  }
+
+  class Releve_Entete <<table>> {
+    Code_Inject : String <<PK>>
+    CodeSoc : String <<PK>>
+    NumCpt : String
+    Date_Inject : DateTime
+    Solde : decimal
+    sd : boolean
+    date_du : DateTime
+    date_au : DateTime
+  }
+
+  class Rapprochement <<table>> {
+    CodeRap : String <<PK>>
+    NumCPt : String <<PK>>
+    Exercice : String <<PK>>
+    DateC : DateTime
+    DateB : DateTime
+    MntC : decimal
+    MntB : decimal
+  }
+
+  class MotifDiffMntRapproch <<table>> {
+    code : long <<PK, identity>>
+    DescriptMotif : String
+    CodeSoc : String
+    numCptTrop : String
+    numCptMoins : String
+  }
+
+  class prmExtrait <<table>> {
+    indexColonne : String <<PK>>
+    indexColonneExtrait : String <<PK>>
+    Banque : String <<PK>>
+    CodeSoc : String <<PK>>
+  }
 }
 
-package "com.csys.template.dto" {
-  class SocieteDTO
-  class ExerciceDTO
-  class UserDTO
-  class ContexteSessionDTO
-  class CompteBancaireDTO
-  class CptMvtBrDTO
-  class EntEcritureDTO
-  class ReleveBanqueDTO
-  class ReleveEnteteDTO
-  class RapprochementDTO
-  class MotifDiffMntRapprochDTO
-  class PrmExtraitDTO
-}
+Societe "1" .. "0..*" Exercice : CodeSoc (JPA)
+Societe "1" .. "0..*" CompteBancaire : CodeSoc (JPA)
+Societe "1" .. "0..*" CptMvtBr : CodeSoc (JPA)
+Societe "1" .. "0..*" Ent_Ecriture : CodeSoc (JPA)
+Societe "1" .. "0..*" Releve_Banque : CodeSoc (JPA)
+Societe "1" .. "0..*" Releve_Entete : CodeSoc (JPA)
+Societe "0..1" .. "0..*" MotifDiffMntRapproch : CodeSoc (JPA, nullable)
+Societe "1" .. "0..*" prmExtrait : CodeSoc (JPA)
+CompteBancaire "1" .. "0..*" CptMvtBr : NumCpt + CodeSoc (JPA)
+CompteBancaire "1" .. "0..*" Releve_Banque : NumCpt + CodeSoc (JPA)
+CompteBancaire "1" .. "0..*" Releve_Entete : NumCpt + CodeSoc (JPA)
 
-package "com.csys.template.repository" {
-  interface SocieteRepository
-  interface ExerciceRepository
-  interface UserRepository
-  interface CompteBancaireRepository
-  interface CptMvtBrRepository
-  interface EntEcritureRepository
-  interface ReleveBanqueRepository
-  interface ReleveEnteteRepository
-  interface RapprochementRepository
-  interface MotifDiffMntRapprochRepository
-  interface PrmExtraitRepository
-}
-
-package "com.csys.template.service" {
-  class SocieteService
-  class ExerciceService
-  class UserService
-}
-
-package "com.csys.template.factory" {
-  class SocieteFactory
-  class ExerciceFactory
-  class UserFactory
-  class CompteBancaireFactory
-  class CptMvtBrFactory
-  class EntEcritureFactory
-  class ReleveBanqueFactory
-  class ReleveEnteteFactory
-  class RapprochementFactory
-  class MotifDiffMntRapprochFactory
-  class PrmExtraitFactory
-}
-
-package "com.csys.template.ressources" {
-  class SocieteResource
-  class ExerciceResource
-  class UserResource
-  class RapprochementResource
-}
-
-package "com.csys.template.config.jpa.audit" {
-  class Revision <<Envers revision>>
-}
-
-package "com.csys.template.util" {
-  class CronError <<Entity>>
-  interface CronErrorRepository
-}
-
-class "Tables bancaires COMPTATIZ" as BankTables <<SQL>>
-class JdbcTemplate <<Spring>>
-
-Exercice *-- "1" ExercicePK : clé intégrée
-Exercice ..> Societe : CodeSoc dans la clé\n(lien métier, pas d'association JPA)
-
-CompteBancaire *-- CompteBancairePK
-CptMvtBr *-- CptMvtBrPK
-EntEcriture *-- EntEcriturePK
-ReleveBanque ..> ReleveBanquePK : @IdClass
-ReleveEntete *-- ReleveEntetePK
-Rapprochement *-- RapprochementPK
-PrmExtrait *-- PrmExtraitPK
-
-SocieteRepository ..> Societe
-ExerciceRepository ..> Exercice
-UserRepository ..> User
-CompteBancaireRepository ..> CompteBancaire
-CptMvtBrRepository ..> CptMvtBr
-EntEcritureRepository ..> EntEcriture
-ReleveBanqueRepository ..> ReleveBanque
-ReleveEnteteRepository ..> ReleveEntete
-RapprochementRepository ..> Rapprochement
-MotifDiffMntRapprochRepository ..> MotifDiffMntRapproch
-PrmExtraitRepository ..> PrmExtrait
-
-SocieteService --> SocieteRepository
-ExerciceService --> ExerciceRepository
-UserService --> UserRepository
-
-SocieteService ..> SocieteFactory
-SocieteFactory ..> SocieteDTO
-SocieteFactory ..> Societe
-ExerciceService ..> ExerciceFactory
-ExerciceFactory ..> ExerciceDTO
-ExerciceFactory ..> Exercice
-UserService ..> UserFactory
-UserFactory ..> UserDTO
-UserFactory ..> User
-
-CompteBancaireFactory ..> CompteBancaire
-CompteBancaireFactory ..> CompteBancaireDTO
-CptMvtBrFactory ..> CptMvtBr
-CptMvtBrFactory ..> CptMvtBrDTO
-EntEcritureFactory ..> EntEcriture
-EntEcritureFactory ..> EntEcritureDTO
-ReleveBanqueFactory ..> ReleveBanque
-ReleveBanqueFactory ..> ReleveBanqueDTO
-ReleveEnteteFactory ..> ReleveEntete
-ReleveEnteteFactory ..> ReleveEnteteDTO
-RapprochementFactory ..> Rapprochement
-RapprochementFactory ..> RapprochementDTO
-MotifDiffMntRapprochFactory ..> MotifDiffMntRapproch
-MotifDiffMntRapprochFactory ..> MotifDiffMntRapprochDTO
-PrmExtraitFactory ..> PrmExtrait
-PrmExtraitFactory ..> PrmExtraitDTO
-
-SocieteResource --> SocieteService
-ExerciceResource --> ExerciceService
-ExerciceResource ..> ContexteSessionDTO
-UserResource --> UserService
-RapprochementResource --> JdbcTemplate
-JdbcTemplate --> BankTables
-CronErrorRepository ..> CronError
-
-note right of CptMvtBr
-  La clé primaire contient OrdLig.
-  Le DDL fourni référence aussi ent_ecritureBr,
-  mais son entité n'est pas créée ici car son DDL manque.
+note bottom of CptMvtBr
+  Le DDL fourni déclare une clé étrangère vers dbo.ent_ecritureBr,
+  mais le DDL de cette table n'a pas été fourni.
+  Ne pas confondre avec dbo.Ent_Ecriture.
 end note
 
-note right of User
-  L'entité JPA cible [user].
-  Le service de connexion DomainUserDetailsService
-  interroge séparément [Access Control] avec JDBC.
+note bottom of User
+  L'entité Java User mappe [user].
+  Le service d'authentification interroge [Access Control].
 end note
 
-note right of BankTables
-  Des entités, DTO, factories et repositories JPA
-  sont maintenant définis pour les huit tables.
-  RapprochementResource utilise encore JdbcTemplate;
-  ces repositories ne sont pas encore utilisés par l'API.
+note bottom of prmExtrait
+  La relation JPA vers Societe utilise CodeSoc.
+  Banque n'est pas relié à CompteBancaire :
+  sa correspondance avec numCompteB n'est pas confirmée.
 end note
 
-note bottom of Revision
-  Revision est la classe de révision Hibernate Envers.
-  Les entités métier n'exposent pas de relation Java directe
-  vers elle; Envers gère les métadonnées d'audit.
+note bottom of Societe
+  Les liens en pointillés représentent les associations JPA.
+  Ils n'impliquent pas tous une contrainte FOREIGN KEY SQL.
 end note
 
 @enduml

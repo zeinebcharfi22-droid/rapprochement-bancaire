@@ -3,11 +3,15 @@ package com.csys.template.domain;
 import java.io.Serializable;
 import javax.persistence.Column;
 import javax.persistence.Entity;
-import javax.persistence.Table;
-import javax.persistence.IdClass;
-import javax.persistence.Id;
+import javax.persistence.FetchType;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
+import javax.persistence.Id;
+import javax.persistence.IdClass;
+import javax.persistence.JoinColumn;
+import javax.persistence.JoinColumns;
+import javax.persistence.ManyToOne;
+import javax.persistence.Table;
 import javax.persistence.Temporal;
 import javax.persistence.TemporalType;
 import javax.validation.constraints.NotNull;
@@ -101,7 +105,37 @@ public class ReleveBanque implements Serializable {
     @Column(name = "CodeTier", nullable = false, length = 10)
     private String codeTier;
 
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "CodeSoc", referencedColumnName = "Code", nullable = false,
+            insertable = false, updatable = false)
+    private Societe societe;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumns({
+        @JoinColumn(name = "NumCpt", referencedColumnName = "numCompteB", nullable = false,
+                insertable = false, updatable = false),
+        @JoinColumn(name = "CodeSoc", referencedColumnName = "CodeSoc", nullable = false,
+                insertable = false, updatable = false)
+    })
+    private CompteBancaire compteBancaire;
+
     public ReleveBanque() {
+    }
+
+    public Societe getSociete() {
+        return societe;
+    }
+
+    public void setSociete(Societe societe) {
+        this.societe = societe;
+    }
+
+    public CompteBancaire getCompteBancaire() {
+        return compteBancaire;
+    }
+
+    public void setCompteBancaire(CompteBancaire compteBancaire) {
+        this.compteBancaire = compteBancaire;
     }
 
     public Date getDate() {

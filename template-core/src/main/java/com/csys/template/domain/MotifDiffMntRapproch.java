@@ -7,6 +7,9 @@ import javax.persistence.Table;
 import javax.persistence.Id;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
+import javax.persistence.FetchType;
+import javax.persistence.JoinColumn;
+import javax.persistence.ManyToOne;
 import javax.persistence.Temporal;
 import javax.persistence.TemporalType;
 import javax.validation.constraints.NotNull;
@@ -43,7 +46,20 @@ public class MotifDiffMntRapproch implements Serializable {
     @Column(name = "dateCreation")
     private Date dateCreation;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "CodeSoc", referencedColumnName = "Code",
+            insertable = false, updatable = false)
+    private Societe societe;
+
     public MotifDiffMntRapproch() {
+    }
+
+    public Societe getSociete() {
+        return societe;
+    }
+
+    public void setSociete(Societe societe) {
+        this.societe = societe;
     }
 
     public String getDescriptMotif() {
