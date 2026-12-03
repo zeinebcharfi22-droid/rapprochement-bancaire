@@ -50,6 +50,7 @@ class BankTableMappingTest {
             assertNotNull(metadata.getEntityBinding(EntEcriture.class.getName()).getProperty("societe"));
             assertNotNull(metadata.getEntityBinding(ReleveBanque.class.getName()).getProperty("societe"));
             assertNotNull(metadata.getEntityBinding(ReleveBanque.class.getName()).getProperty("compteBancaire"));
+            assertNotNull(metadata.getEntityBinding(ReleveBanque.class.getName()).getProperty("releveEntete"));
             assertNotNull(metadata.getEntityBinding(ReleveEntete.class.getName()).getProperty("societe"));
             assertNotNull(metadata.getEntityBinding(ReleveEntete.class.getName()).getProperty("compteBancaire"));
             assertNotNull(metadata.getEntityBinding(MotifDiffMntRapproch.class.getName()).getProperty("societe"));

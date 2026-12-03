@@ -109,14 +109,25 @@ Societe "1" .. "0..*" Releve_Banque : CodeSoc (JPA)
 Societe "1" .. "0..*" Releve_Entete : CodeSoc (JPA)
 Societe "0..1" .. "0..*" MotifDiffMntRapproch : CodeSoc (JPA, nullable)
 Societe "1" .. "0..*" prmExtrait : CodeSoc (JPA)
+
 CompteBancaire "1" .. "0..*" CptMvtBr : NumCpt + CodeSoc (JPA)
 CompteBancaire "1" .. "0..*" Releve_Banque : NumCpt + CodeSoc (JPA)
 CompteBancaire "1" .. "0..*" Releve_Entete : NumCpt + CodeSoc (JPA)
+Releve_Entete "1" .. "0..*" Releve_Banque : Code_Inject + CodeSoc (JPA)
 
 note bottom of CptMvtBr
+  Nom métier utilisé dans le diagramme fourni :
+  MouvementBancaireCompta correspond à dbo.CptMvtBr.
   Le DDL fourni déclare une clé étrangère vers dbo.ent_ecritureBr,
   mais le DDL de cette table n'a pas été fourni.
   Ne pas confondre avec dbo.Ent_Ecriture.
+end note
+
+note bottom of Rapprochement
+  Les tables MotifAnnulation et Notification du diagramme fourni
+  n'ont pas de table/DDL correspondante confirmée dans le projet.
+  Le rapprochement n'a pas CodeSoc : aucun lien JPA fiable vers
+  CompteBancaire ou Exercice ne peut être défini.
 end note
 
 note bottom of User

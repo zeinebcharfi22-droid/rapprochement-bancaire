@@ -119,6 +119,15 @@ public class ReleveBanque implements Serializable {
     })
     private CompteBancaire compteBancaire;
 
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumns({
+        @JoinColumn(name = "Code_Inject", referencedColumnName = "Code_Inject", nullable = false,
+                insertable = false, updatable = false),
+        @JoinColumn(name = "CodeSoc", referencedColumnName = "CodeSoc", nullable = false,
+                insertable = false, updatable = false)
+    })
+    private ReleveEntete releveEntete;
+
     public ReleveBanque() {
     }
 
@@ -136,6 +145,14 @@ public class ReleveBanque implements Serializable {
 
     public void setCompteBancaire(CompteBancaire compteBancaire) {
         this.compteBancaire = compteBancaire;
+    }
+
+    public ReleveEntete getReleveEntete() {
+        return releveEntete;
+    }
+
+    public void setReleveEntete(ReleveEntete releveEntete) {
+        this.releveEntete = releveEntete;
     }
 
     public Date getDate() {
