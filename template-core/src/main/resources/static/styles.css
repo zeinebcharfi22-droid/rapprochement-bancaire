@@ -104,3 +104,22 @@ legend{font-size:11px;font-weight:bold;color:#42545d;padding:0 5px}
 .lvl{display:inline-block;padding:2px 9px;border-radius:12px;font-size:11px;font-weight:bold}.lvl.ok{background:#e8f7ef;color:#15834f}.lvl.mid{background:#fff4e0;color:#a56a14}.lvl.warn{background:#fbeceb;color:#b3544b}
 
 .auto-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#d4623a!important;border-color:#d4623a!important}.auto-btn:hover{background:#bf5230!important}.auto-btn svg{width:15px;height:15px}
+
+/* ---- Lisibilite renforcee du menu lateral ---- */
+.sidebar nav .nav-btn{font-size:15px;font-weight:600;color:#f3f8fa}
+.sidebar nav .sub-btn{min-height:42px;padding-top:10px;padding-bottom:10px;font-size:14px;font-weight:500;line-height:1.35;color:#e4f0f4}
+.sidebar nav button:focus-visible{outline:2px solid #ffc08e;outline-offset:-3px}
+
+/* ---- Lisibilite renforcee des actions et des donnees ---- */
+.primary{font-weight:700;border:1px solid #1d6381;box-shadow:0 1px 2px #123b4a30}
+.primary:hover:not(:disabled){background:#155f80}
+.view .primary.small,.bank-modal .primary.small{min-height:36px;padding:8px 13px!important;font-size:13px}
+.view .sbtn{min-height:46px;padding:10px 11px;border-color:#a8bcc6;color:#193f50;font-size:13px;font-weight:600;line-height:1.3}
+.view .sbtn:hover:not(:disabled){background:#e5f2f6;border-color:#176d8e}
+.view .pbtn{min-height:32px;padding:6px 10px;border-color:#a8bcc6;color:#193f50;font-size:13px;font-weight:600}
+.view .pbtn:hover{background:#e5f2f6;border-color:#176d8e}
+.view label,.bank-modal label{font-size:13px;color:#293d47}
+.data-table{font-size:13px}
+.data-table th{font-size:13px;font-weight:700;color:#244955}
+.data-table td{color:#202d34}
+.view button:focus-visible,.bank-modal button:focus-visible{outline:2px solid #176d8e;outline-offset:2px}
