@@ -12,17 +12,32 @@
     <section id="loginView" class="login-view">
       <div class="login-brand-panel">
         <div class="brand logo-light"><img class="logo-img" src="logo.png" alt="CLINISYS — Powered by Experts, Driven by Digital" /></div>
-        <div class="login-copy"></div>
+        <div class="login-copy">
+          <h1>Rapprochement bancaire<br><em>totalement intégré</em></h1>
+          <div class="feature-grid">
+            <div class="feature"><span class="feature-icon" data-ic="bank" aria-hidden="true"></span><span><b>Gestion des comptes</b><small>Paramétrage des comptes bancaires</small></span></div>
+            <div class="feature"><span class="feature-icon" data-ic="import" aria-hidden="true"></span><span><b>Import des relevés</b><small>Injection des extraits bancaires</small></span></div>
+            <div class="feature"><span class="feature-icon" data-ic="scale" aria-hidden="true"></span><span><b>Rapprochement</b><small>Lettrage des mouvements bancaires</small></span></div>
+            <div class="feature"><span class="feature-icon" data-ic="cash" aria-hidden="true"></span><span><b>Frais bancaires</b><small>Marquage et suivi des frais</small></span></div>
+            <div class="feature"><span class="feature-icon" data-ic="list" aria-hidden="true"></span><span><b>Suivi des écritures</b><small>Recherche des opérations comptables</small></span></div>
+            <div class="feature"><span class="feature-icon" data-ic="doc" aria-hidden="true"></span><span><b>États & éditions</b><small>États des mouvements et rapprochements</small></span></div>
+          </div>
+        </div>
+        <div class="stats" aria-label="Fonctionnalités du module">
+          <div><strong>Import</strong><small>Relevés bancaires</small></div>
+          <div><strong>Suivi</strong><small>Mouvements lettrés</small></div>
+          <div><strong>États</strong><small>Rapprochements</small></div>
+        </div>
       </div>
       <div class="login-form-panel">
-        <div class="login-tools"><button type="button" id="langBtn">Français</button><button type="button" id="helpBtn">Aide</button></div>
+        <div class="login-tools"><button type="button" id="langBtn"><span data-ic="globe" aria-hidden="true"></span>Français</button><button type="button" id="helpBtn"><span data-ic="help" aria-hidden="true"></span>Aide</button></div>
         <form id="loginForm" class="login-card">
           <h2 id="authTitle">Connexion</h2><p id="authSubtitle">Accédez à votre espace de travail</p>
           <div id="authStep1">
             <label>Identifiant <i>*</i><span class="input-wrap"><span data-ic="user"></span><input id="username" autocomplete="username" placeholder="Votre nom d'utilisateur" required /></span></label>
             <label>Mot de passe <i>*</i><span class="input-wrap"><span data-ic="lock"></span><input id="password" type="password" autocomplete="current-password" placeholder="Votre mot de passe" required /><button type="button" id="togglePassword" title="Afficher / masquer" data-ic="eye"></button></span></label>
             <div class="login-options"><label class="check"><input type="checkbox" checked /> Rester connecté</label><a href="#" id="forgotLink">Mot de passe oublié ?</a></div>
-            <button class="primary login-submit" type="button" id="credentialsBtn">Continuer&nbsp; →</button>
+            <button class="primary login-submit" type="button" id="credentialsBtn">Se connecter&nbsp; <span data-ic="arrow" aria-hidden="true"></span></button>
           </div>
           <div id="authStep2" class="auth-step2 hidden">
             <div class="step-indicator"><span class="done">1</span><i></i><span class="current">2</span></div>
